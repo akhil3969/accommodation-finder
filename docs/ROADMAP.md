@@ -1,5 +1,10 @@
 # Roadmap to real users
 
+Current verification and release blockers are tracked in [RELEASE_READINESS.md](RELEASE_READINESS.md).
+The descriptions below include historical problem statements: geocoding, scam scoring,
+moderation, lazy loading, photo uploads, and booking transition guards now have implementations.
+Do not interpret an old problem statement as proof that the feature is still missing.
+
 Ranked by what actually blocks real people from using this safely, not by what is
 interesting to build. Every item says **why it matters**, **where it lives** and a rough
 size: **S** = a few hours, **M** = a day or two, **L** = about a week, **XL** = several weeks.

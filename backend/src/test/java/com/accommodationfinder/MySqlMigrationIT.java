@@ -1,11 +1,14 @@
 package com.accommodationfinder;
 
 import com.accommodationfinder.dto.BookingDtos.BookingRequest;
+import com.accommodationfinder.dto.BookingDtos.BookingDecisionRequest;
 import com.accommodationfinder.model.BookingStatus;
 import com.accommodationfinder.model.Role;
 import com.accommodationfinder.model.User;
 import com.accommodationfinder.repository.RoomRepository;
 import com.accommodationfinder.repository.UserRepository;
+import com.accommodationfinder.repository.BookingRepository;
+import com.accommodationfinder.repository.NotificationRepository;
 import com.accommodationfinder.security.JwtService;
 import com.accommodationfinder.service.BookingService;
 import com.accommodationfinder.support.TestFixtures;
@@ -55,6 +58,8 @@ class MySqlMigrationIT {
     @Autowired private RoomRepository roomRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private JwtService jwtService;
+    @Autowired private BookingRepository bookingRepository;
+    @Autowired private NotificationRepository notificationRepository;
 
     @Test
     void everyMigrationAppliesAndTheEntitiesMatchTheResult() {
@@ -76,5 +81,16 @@ class MySqlMigrationIT {
         var booking = bookingService.request(new BookingRequest(roomId, checkIn, checkIn.plusDays(30), 1, "Hi"), tenant);
 
         assertThat(booking.status()).isEqualTo(BookingStatus.PENDING);
+        var decision = new BookingDecisionRequest(BookingStatus.CONFIRMED, "Welcome");
+        bookingService.decide(booking.id(), decision, landlord);
+        bookingService.decide(booking.id(), decision, landlord);
+        assertThat(bookingRepository.findById(booking.id()).orElseThrow().getStatus())
+                .isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(notificationRepository.countByRecipientIdAndReadFalse(tenant.getId())).isEqualTo(1);
+        bookingService.cancel(booking.id(), tenant);
+        bookingService.cancel(booking.id(), tenant);
+        assertThat(bookingRepository.findById(booking.id()).orElseThrow().getStatus())
+                .isEqualTo(BookingStatus.CANCELLED);
+        assertThat(notificationRepository.countByRecipientIdAndReadFalse(landlord.getId())).isEqualTo(2);
     }
 }

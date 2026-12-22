@@ -66,7 +66,7 @@ public class BookingService {
         if (room.getLandlord().getId().equals(tenant.getId())) {
             throw new BadRequestException("You cannot book your own listing");
         }
-        if (!Boolean.TRUE.equals(room.getAvailable())) {
+        if (room.isHidden() || !Boolean.TRUE.equals(room.getAvailable())) {
             throw new ConflictException("This listing is no longer available");
         }
         int guests = request.guests() == null ? 1 : request.guests();
@@ -100,16 +100,30 @@ public class BookingService {
     /** Landlord accepts, rejects or completes a request. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public BookingResponse decide(Long bookingId, BookingDecisionRequest decision, User actor) {
-        Booking booking = getEntity(bookingId);
+        Booking booking = getEntityForUpdate(bookingId);
         Long landlordId = booking.getRoom().getLandlord().getId();
         SecurityUtils.requireOwnerOrAdmin(actor, landlordId, "respond to this booking");
 
         BookingStatus target = decision.status();
-        if (target == BookingStatus.PENDING) {
-            throw new BadRequestException("A booking cannot be moved back to PENDING");
+        if (target != BookingStatus.CONFIRMED && target != BookingStatus.REJECTED
+                && target != BookingStatus.COMPLETED) {
+            throw new BadRequestException("Choose CONFIRMED, REJECTED or COMPLETED");
         }
-        if (booking.getStatus() == BookingStatus.CANCELLED) {
-            throw new ConflictException("This booking was cancelled by the tenant");
+        // A retry acknowledges the original decision; it must not send another alert
+        // or overwrite the message stored by the first successful request.
+        if (booking.getStatus() == target) {
+            return bookingMapper.toResponse(booking);
+        }
+        boolean allowed = switch (booking.getStatus()) {
+            case PENDING -> target == BookingStatus.CONFIRMED || target == BookingStatus.REJECTED;
+            case CONFIRMED -> target == BookingStatus.COMPLETED;
+            default -> false;
+        };
+        if (!allowed) {
+            throw new ConflictException("Cannot change a " + booking.getStatus() + " booking to " + target);
+        }
+        if (target == BookingStatus.COMPLETED && booking.getCheckOut().isAfter(LocalDate.now())) {
+            throw new ConflictException("A stay can only be completed on or after check-out");
         }
         if (target == BookingStatus.CONFIRMED) {
             // Same race as in request(): two overlapping requests confirmed at once.
@@ -147,13 +161,16 @@ public class BookingService {
     /** Tenant withdraws their own request. */
     @Transactional
     public BookingResponse cancel(Long bookingId, User actor) {
-        Booking booking = getEntity(bookingId);
+        Booking booking = getEntityForUpdate(bookingId);
         boolean isTenant = booking.getTenant().getId().equals(actor.getId());
         if (!isTenant && !SecurityUtils.isAdmin(actor)) {
             throw new ForbiddenException("Only the tenant can cancel this booking");
         }
-        if (booking.getStatus() == BookingStatus.COMPLETED) {
-            throw new ConflictException("A completed stay cannot be cancelled");
+        if (booking.getStatus() == BookingStatus.CANCELLED) {
+            return bookingMapper.toResponse(booking);
+        }
+        if (!booking.isActive()) {
+            throw new ConflictException("Only pending or confirmed bookings can be cancelled");
         }
 
         booking.setStatus(BookingStatus.CANCELLED);
@@ -223,6 +240,11 @@ public class BookingService {
 
     private Booking getEntity(Long id) {
         return bookingRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking", id));
+    }
+
+    private Booking getEntityForUpdate(Long id) {
+        return bookingRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking", id));
     }
 

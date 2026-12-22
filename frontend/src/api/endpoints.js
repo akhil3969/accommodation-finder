@@ -24,6 +24,12 @@ export const notificationApi = {
 
 // ------------------------------------------------------------------ rooms
 export const roomApi = {
+  uploadPhoto: (file) => {
+    const body = new FormData();
+    body.append('file', file);
+    return client.post('/api/images', body, { headers: { 'Content-Type': 'multipart/form-data' } })
+      .then((r) => r.data);
+  },
   search: (params) => client.get('/api/rooms', { params }).then((r) => r.data),
   byId: (id) => client.get(`/api/rooms/${id}`).then((r) => r.data),
   cities: () => client.get('/api/rooms/cities').then((r) => r.data),

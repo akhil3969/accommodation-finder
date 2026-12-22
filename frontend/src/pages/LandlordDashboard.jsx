@@ -13,6 +13,7 @@ import StatTile from '../components/StatTile';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
 import { formatDate, formatPrice, formatPricePrecise } from '../utils/format';
+import { canCompleteBooking } from '../utils/bookings';
 import PageTransition from '../components/PageTransition';
 
 export default function LandlordDashboard() {
@@ -24,11 +25,14 @@ export default function LandlordDashboard() {
   const [listings, setListings] = useState([]);
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [decision, setDecision] = useState(null); // { booking, status }
   const [responseText, setResponseText] = useState('');
   const [deciding, setDeciding] = useState(false);
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
     try {
       const [statsData, roomsPage, requestsPage] = await Promise.all([
         roomApi.myStats(),
@@ -39,7 +43,7 @@ export default function LandlordDashboard() {
       setListings(roomsPage.content);
       setRequests(requestsPage.content);
     } catch (error) {
-      toast.error(toMessage(error));
+      setLoadError(toMessage(error));
     } finally {
       setLoading(false);
     }
@@ -100,6 +104,11 @@ export default function LandlordDashboard() {
       toast.success(`Booking ${updated.status.toLowerCase()}`);
       setDecision(null);
       setResponseText('');
+      if (updated.status === 'CONFIRMED') {
+        setListings((current) => current.map((room) => (
+          room.id === updated.roomId ? { ...room, available: false } : room
+        )));
+      }
       roomApi.myStats().then(setStats).catch(() => {});
     } catch (error) {
       toast.error(toMessage(error));
@@ -109,6 +118,12 @@ export default function LandlordDashboard() {
   }
 
   if (loading) return <Loader label="Loading your dashboard..." />;
+  if (loadError) return (
+    <PageTransition className="page">
+      <EmptyState title="Could not load your dashboard" description={loadError}
+        action={<button type="button" className="btn btn--primary" onClick={load}>Try again</button>} />
+    </PageTransition>
+  );
 
   return (
     <PageTransition className="page">
@@ -197,6 +212,8 @@ export default function LandlordDashboard() {
                         <button
                           type="button"
                           className="btn btn--sm btn--subtle"
+                          disabled={!canCompleteBooking(booking)}
+                          title={canCompleteBooking(booking) ? undefined : 'Available on or after check-out'}
                           onClick={() => setDecision({ booking, status: 'COMPLETED' })}
                         >
                           Mark completed

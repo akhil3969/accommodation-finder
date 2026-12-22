@@ -1,11 +1,13 @@
 package com.accommodationfinder.service;
 
 import com.accommodationfinder.dto.BookingDtos.BookingRequest;
+import com.accommodationfinder.dto.BookingDtos.BookingDecisionRequest;
 import com.accommodationfinder.exception.ConflictException;
 import com.accommodationfinder.model.*;
 import com.accommodationfinder.repository.BookingRepository;
 import com.accommodationfinder.repository.RoomRepository;
 import com.accommodationfinder.repository.UserRepository;
+import com.accommodationfinder.repository.NotificationRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -40,6 +42,33 @@ class BookingConcurrencyTests {
     @Autowired private RoomRepository roomRepository;
     @Autowired private BookingRepository bookingRepository;
     @Autowired private TransactionTemplate transactionTemplate;
+    @Autowired private NotificationRepository notifications;
+
+    @Test
+    void simultaneousDecisionRetriesCreateOnlyOneTenantNotification() throws Exception {
+        Room room = newRoom();
+        User landlord = room.getLandlord();
+        User tenant = newUser(Role.TENANT);
+        LocalDate checkIn = LocalDate.now().plusDays(10);
+        Long id = bookingService.request(new BookingRequest(room.getId(), checkIn,
+                checkIn.plusDays(30), 1, null), tenant).id();
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<?>> tasks = new ArrayList<>();
+        try {
+            for (int i = 0; i < 4; i++) tasks.add(pool.submit(() -> {
+                start.await();
+                bookingService.decide(id, new BookingDecisionRequest(BookingStatus.CONFIRMED, "Welcome"), landlord);
+                return null;
+            }));
+            start.countDown();
+            for (Future<?> task : tasks) task.get(30, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(bookingRepository.findById(id).orElseThrow().getStatus()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(notifications.countByRecipientIdAndReadFalse(tenant.getId())).isEqualTo(1);
+    }
 
     @Test
     void simultaneousRequestsForTheSameDatesProduceExactlyOneBooking() throws Exception {

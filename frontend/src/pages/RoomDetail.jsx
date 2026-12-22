@@ -308,7 +308,7 @@ export default function RoomDetail() {
                   alt={room.title}
                   // The main photo is what Lighthouse times as "largest contentful
                   // paint": fetch it ahead of everything else on the page.
-                  fetchPriority="high"
+                  fetchpriority="high"
                   decoding="async"
                   initial={{ opacity: 0, scale: 1.02 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -473,7 +473,7 @@ export default function RoomDetail() {
                   >
                     <h4 style={{ margin: 0 }}>Leave a review</h4>
                     <p className="small muted" style={{ margin: 0 }}>
-                      Reviews are open to guests with a confirmed or completed stay here.
+                      Reviews are open after the landlord marks your stay completed, on or after check-out.
                     </p>
                     <RatingInput
                       value={reviewForm.values.rating}

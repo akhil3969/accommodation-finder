@@ -57,10 +57,9 @@ public class ReviewService {
             throw new ConflictException("You have already reviewed this listing");
         }
         // Only people who actually stayed there may review.
-        boolean stayed = bookingRepository.existsByRoomIdAndTenantIdAndStatus(roomId, author.getId(), BookingStatus.COMPLETED)
-                || bookingRepository.existsByRoomIdAndTenantIdAndStatus(roomId, author.getId(), BookingStatus.CONFIRMED);
+        boolean stayed = bookingRepository.existsByRoomIdAndTenantIdAndStatus(roomId, author.getId(), BookingStatus.COMPLETED);
         if (!stayed) {
-            throw new BadRequestException("Only tenants with a confirmed stay can review this listing");
+            throw new BadRequestException("Only tenants with a completed stay can review this listing");
         }
 
         Review review = new Review();

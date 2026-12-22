@@ -8,6 +8,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Single place where the app pushes real-time events, so controllers and services
@@ -59,6 +61,10 @@ public class NotificationService {
     }
 
     private void send(String destination, Object payload) {
+        afterCommit(() -> broadcast(destination, payload));
+    }
+
+    private void broadcast(String destination, Object payload) {
         try {
             messagingTemplate.convertAndSend(destination, payload);
         } catch (Exception ex) {
@@ -71,10 +77,29 @@ public class NotificationService {
         if (username == null) {
             return;
         }
+        afterCommit(() -> deliverToUser(username, destination, payload));
+    }
+
+    private void deliverToUser(String username, String destination, Object payload) {
         try {
             messagingTemplate.convertAndSendToUser(username, destination, payload);
         } catch (Exception ex) {
             log.warn("Could not deliver to {}{}: {}", username, destination, ex.getMessage());
+        }
+    }
+
+    /** Never tell browsers about writes that could still roll back. */
+    private void afterCommit(Runnable delivery) {
+        if (TransactionSynchronizationManager.isActualTransactionActive()
+                && TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    delivery.run();
+                }
+            });
+        } else {
+            delivery.run();
         }
     }
 }

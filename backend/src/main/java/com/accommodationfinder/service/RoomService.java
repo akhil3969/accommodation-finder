@@ -2,6 +2,7 @@ package com.accommodationfinder.service;
 
 import com.accommodationfinder.dto.RoomDtos.*;
 import com.accommodationfinder.exception.ResourceNotFoundException;
+import com.accommodationfinder.exception.BadRequestException;
 import com.accommodationfinder.mapper.RoomMapper;
 import com.accommodationfinder.model.*;
 import com.accommodationfinder.repository.*;
@@ -53,6 +54,10 @@ public class RoomService {
 
     @Transactional(readOnly = true)
     public Page<RoomResponse> search(RoomSearchCriteria criteria, Pageable pageable) {
+        Set<String> allowedSorts = Set.of("id", "title", "city", "price", "sizeSqm", "createdAt", "updatedAt");
+        if (pageable.getSort().stream().anyMatch(order -> !allowedSorts.contains(order.getProperty()))) {
+            throw new BadRequestException("Unsupported sort field");
+        }
         Page<Room> page = roomRepository.findAll(RoomSpecifications.fromCriteria(criteria), pageable);
         return decorate(page);
     }
@@ -65,6 +70,9 @@ public class RoomService {
     @Transactional(readOnly = true)
     public RoomResponse findById(Long id) {
         Room room = getEntity(id);
+        boolean canSeeHidden = SecurityUtils.currentUser().map(user ->
+                SecurityUtils.isAdmin(user) || room.getLandlord().getId().equals(user.getId())).orElse(false);
+        if (room.isHidden() && !canSeeHidden) throw new ResourceNotFoundException("Room", id);
         double average = reviewRepository.averageRatingForRoom(id);
         long count = reviewRepository.countByRoomId(id);
         Boolean favorite = SecurityUtils.currentUser()

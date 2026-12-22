@@ -55,6 +55,9 @@ services:
       # this one (gitignored) or export it in your shell.
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET - generate one with: openssl rand -base64 48}
       CORS_ORIGINS: http://localhost:3000,http://localhost:5173
+      FRONTEND_URL: http://localhost:3000
+    volumes:
+      - listing-photos:/app/uploads
     ports:
       - "8080:8080"
     depends_on:
@@ -73,3 +76,4 @@ services:
 
 volumes:
   mysql-data:
+  listing-photos:

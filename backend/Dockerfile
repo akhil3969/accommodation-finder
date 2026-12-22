@@ -14,6 +14,7 @@ FROM eclipse-temurin:25-jre
 WORKDIR /app
 
 RUN useradd --system --create-home --shell /usr/sbin/nologin app
+RUN mkdir -p /app/uploads && chown app:app /app/uploads
 USER app
 
 COPY --from=build /build/target/accommodation-finder.jar app.jar

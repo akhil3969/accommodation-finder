@@ -53,7 +53,7 @@ function validate(values) {
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
-    .find((line) => rules.url(line));
+    .find((line) => !/^\/api\/images\/[0-9a-f-]{36}\.jpg$/.test(line) && rules.url(line));
 
   return compact({
     title:
@@ -118,6 +118,8 @@ export default function RoomEditor() {
   const toast = useToast();
   const [loading, setLoading] = useState(editing);
   const [loadError, setLoadError] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState(null);
 
   const form = useForm({
     initialValues: EMPTY,
@@ -137,6 +139,28 @@ export default function RoomEditor() {
   });
 
   const { setValues } = form;
+
+  async function uploadPhotos(event) {
+    const files = Array.from(event.target.files || []);
+    if (!files.length || uploading) return;
+    event.target.value = '';
+    setUploading(true);
+    setUploadError(null);
+    try {
+      for (const file of files) {
+        if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+          throw new Error('Choose JPEG or PNG photos no larger than 5 MB each.');
+        }
+        const { url } = await roomApi.uploadPhoto(file);
+        setValues((current) => ({ ...current, images: [current.images, url].filter(Boolean).join('\n') }));
+      }
+      toast.success('Photos uploaded');
+    } catch (error) {
+      setUploadError(toMessage(error));
+    } finally {
+      setUploading(false);
+    }
+  }
 
   useEffect(() => {
     if (!editing) return undefined;
@@ -399,9 +423,19 @@ export default function RoomEditor() {
             />
           </div>
 
+          <div className="field">
+            <label htmlFor="photos">Upload listing photos</label>
+            <input id="photos" type="file" accept="image/jpeg,image/png" multiple
+              disabled={uploading || form.submitting} onChange={uploadPhotos}
+              aria-describedby="photo-help" />
+            <p id="photo-help" className="small muted">Public listing photos only. JPEG or PNG, up to 5 MB each.</p>
+            {uploading && <p role="status">Uploading photos…</p>}
+            {uploadError && <p role="alert">{uploadError}</p>}
+          </div>
+
           <TextAreaField
             id="images"
-            label="Photo URLs (one per line)"
+            label="Photo links (uploaded photos appear here)"
             rows={3}
             placeholder="https://…"
             value={form.values.images}
@@ -469,7 +503,7 @@ export default function RoomEditor() {
           <button type="button" className="btn btn--ghost" onClick={() => navigate(-1)}>
             Cancel
           </button>
-          <button type="submit" className="btn btn--accent" disabled={form.submitting}>
+          <button type="submit" className="btn btn--accent" disabled={form.submitting || uploading}>
             {form.submitting && <ButtonSpinner />}
             {form.submitting ? 'Saving…' : editing ? 'Save changes' : 'Publish listing'}
           </button>

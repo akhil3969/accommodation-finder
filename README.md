@@ -5,7 +5,7 @@
 ![Java](https://img.shields.io/badge/Java-25-orange?style=flat-square&logo=openjdk)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-brightgreen?style=flat-square&logo=springboot)
 ![React](https://img.shields.io/badge/React-18-61dafb?style=flat-square&logo=react)
-![Vite](https://img.shields.io/badge/Vite-5-646cff?style=flat-square&logo=vite)
+![Vite](https://img.shields.io/badge/Vite-8-646cff?style=flat-square&logo=vite)
 ![Framer Motion](https://img.shields.io/badge/Framer%20Motion-11-0055ff?style=flat-square&logo=framer)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479a1?style=flat-square&logo=mysql)
 ![WebSocket](https://img.shields.io/badge/STOMP-WebSocket-blue?style=flat-square)
@@ -149,8 +149,8 @@ figures and links out to the official simulator.
 | Persistence | Spring Data JPA, MySQL 8 | JPA Specifications give the dynamic search filter without string SQL |
 | Real-time | STOMP over SockJS | Named destinations and a per-user queue, with an automatic fallback transport |
 | Security | Spring Security 6 + JJWT 0.12 | Stateless, no server-side session to scale |
-| Frontend | React 18 + Vite 5 | Fast dev server, tiny production bundle |
-| Routing / HTTP | React Router 6, axios | Interceptors attach the JWT and normalise error messages |
+| Frontend | React 18 + Vite 8 | Fast dev server, production bundle splitting |
+| Routing / HTTP | React Router 7, axios | Interceptors attach the JWT and normalise error messages |
 | Map | Leaflet + react-leaflet | No API key, OpenStreetMap tiles |
 | Motion | Framer Motion 11 via `LazyMotion` | Small core in the first bundle, animation engine loaded after first paint; honours `prefers-reduced-motion` |
 | Globe | cobe 2 | 5KB WebGL globe for the opening scene |
@@ -223,7 +223,7 @@ docker compose up --build
 ### Prerequisites
 
 - Java 25+ and Maven 3.9+
-- Node.js 18+ (20 recommended)
+- Node.js 22.12+ (CI uses Node 22)
 - MySQL 8 — only for Option B; Options A and C do not need it installed
 
 ---
@@ -283,12 +283,21 @@ accommodation-finder/
 
 ## Tests
 
+Current requirements, completed fixes, test evidence and public-launch blockers are in
+[`docs/RELEASE_READINESS.md`](docs/RELEASE_READINESS.md). Photo uploads are available in the
+listing editor; JPEG/PNG files are validated and stored in `backend/uploads` by default
+(configure `app.images.directory` for persistent production storage). Compose uses a
+`listing-photos` volume. Back up photos as well as SQL.
+
 ```bash
 cd backend
 mvn verify          # unit and integration tests; MySqlMigrationIT needs Docker
 
 cd frontend
 npm run lint && npm run build
+npm test
+npx playwright install chromium
+npm run test:e2e    # isolated demo backend + desktop/mobile Chromium; package backend first
 npm run preview     # serve the production build on :4173 - use this to judge speed, not the dev server
 ```
 
