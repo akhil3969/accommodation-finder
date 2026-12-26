@@ -89,6 +89,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/newcomer/neighbourhood/**", "/api/newcomer/safety/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/reports/reasons").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/bookings/room/*/ranges").permitAll()
+                .requestMatchers(HttpMethod.GET, "/robots.txt", "/sitemap.xml", "/seo/**").permitAll()
                 .requestMatchers("/ws/**", "/ws-native/**").permitAll()
                 .requestMatchers("/api/public/**", "/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()

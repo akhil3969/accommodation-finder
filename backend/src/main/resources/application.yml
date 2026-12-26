@@ -59,6 +59,8 @@ app:
   mail:
     from: ${MAIL_FROM:AccomFinder <no-reply@accomfinder.app>}
     log-body: true            # log emails when no SMTP is configured (off in prod)
+  seo:
+    indexable: ${SEO_INDEXABLE:true}   # false on staging: keeps it out of search engines
   notifications:
     # Unread for this long -> included in an email digest. Read in time -> no email.
     email-delay: ${NOTIFICATION_EMAIL_DELAY:10m}

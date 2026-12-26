@@ -5,18 +5,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
+    <!-- nginx replaces this block with the tags for the page being opened (backend: SeoService).
+         Without nginx, or when the backend is down, the defaults inside it are used. -->
+    <!--# block name="head" -->
+    <title>AccomFinder - real-time accommodation search</title>
     <meta name="description"
           content="Find student and professional accommodation in real time - search, filter, chat and book." />
+    <meta property="og:title" content="AccomFinder" />
+    <meta property="og:image" content="/og.png" />
+    <!--# endblock -->
+    <!--# include virtual="/_seo/head" stub="head" -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <!-- The demo listing photos come from picsum.photos (which redirects to
          fastly.picsum.photos). Opening those connections early saves a round
          trip on the first photo. Point these at your image CDN once uploads exist. -->
     <link rel="preconnect" href="https://picsum.photos" />
     <link rel="preconnect" href="https://fastly.picsum.photos" />
-    <title>AccomFinder - real-time accommodation search</title>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <!--# block name="body" --><p>AccomFinder needs JavaScript to run.</p><!--# endblock -->
+      <!--# include virtual="/_seo/body" stub="body" -->
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

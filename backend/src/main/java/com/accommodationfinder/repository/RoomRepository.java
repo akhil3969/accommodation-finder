@@ -3,6 +3,7 @@ package com.accommodationfinder.repository;
 import com.accommodationfinder.model.Room;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.QueryHint;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -86,6 +87,18 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
     /** Average rent in a city, used to spot listings priced suspiciously far below market. */
     @Query("select avg(r.price) from Room r where r.city = :city and r.hidden = false")
     Double averagePriceForCity(@Param("city") String city);
+
+    /** What the sitemap lists: public listings that the scam scorer did not flag, newest first. */
+    interface SitemapEntry {
+        Long getId();
+        String getTitle();
+        String getCity();
+        LocalDateTime getUpdatedAt();
+    }
+
+    @Query("select r.id as id, r.title as title, r.city as city, r.updatedAt as updatedAt from Room r "
+            + "where r.hidden = false and (r.riskScore is null or r.riskScore < 55) order by r.id desc")
+    List<SitemapEntry> findSitemapEntries(Limit limit);
 
     // ---------------------------------------------------------------- GDPR
 
