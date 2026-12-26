@@ -12,7 +12,7 @@ import EmptyState from '../components/EmptyState';
 import StatTile from '../components/StatTile';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
-import { formatDate, formatPrice, formatPricePrecise } from '../utils/format';
+import { formatDate, formatPrice, formatPricePrecise, todayIso } from '../utils/format';
 import { canCompleteBooking } from '../utils/bookings';
 import PageTransition from '../components/PageTransition';
 
@@ -67,6 +67,13 @@ export default function LandlordDashboard() {
     roomApi.myStats().then(setStats).catch(() => {});
   });
 
+  // A tenant cancelling an accepted stay puts the listing back on the market.
+  useSubscription('/topic/rooms/availability', (event) => {
+    setListings((current) => current.map((room) => (
+      room.id === event.roomId ? { ...room, available: event.available } : room
+    )));
+  });
+
   async function toggleAvailability(room) {
     try {
       const updated = await roomApi.setAvailability(room.id, !room.available);
@@ -90,6 +97,26 @@ export default function LandlordDashboard() {
       await roomApi.remove(room.id);
       toast.success('Listing deleted');
       load();
+    } catch (error) {
+      toast.error(toMessage(error));
+    }
+  }
+
+  async function cancelStay(booking) {
+    const agreed = await confirm({
+      title: 'Cancel this stay?',
+      message: `${booking.tenant?.name} is told straight away that "${booking.roomTitle}" is off.`,
+      detail: 'The listing stays marked as taken. Mark it available when you want new requests.',
+      confirmLabel: 'Cancel the stay',
+      cancelLabel: 'Keep it',
+      tone: 'danger',
+    });
+    if (!agreed) return;
+    try {
+      const updated = await bookingApi.cancel(booking.id);
+      setRequests((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+      toast.success('Stay cancelled');
+      roomApi.myStats().then(setStats).catch(() => {});
     } catch (error) {
       toast.error(toMessage(error));
     }
@@ -208,7 +235,16 @@ export default function LandlordDashboard() {
                           </button>
                         </div>
                       )}
-                      {booking.status === 'CONFIRMED' && (
+                      {booking.status === 'CONFIRMED' && booking.checkIn > todayIso() && (
+                        <button
+                          type="button"
+                          className="btn btn--sm btn--ghost"
+                          onClick={() => cancelStay(booking)}
+                        >
+                          Cancel stay
+                        </button>
+                      )}
+                      {booking.status === 'CONFIRMED' && booking.checkIn <= todayIso() && (
                         <button
                           type="button"
                           className="btn btn--sm btn--subtle"

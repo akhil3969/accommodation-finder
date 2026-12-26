@@ -1,5 +1,6 @@
 package com.accommodationfinder.service;
 
+import com.accommodationfinder.dto.BookingDtos.BookingDecisionRequest;
 import com.accommodationfinder.dto.BookingDtos.BookingRequest;
 import com.accommodationfinder.dto.MessageDtos.SendMessageRequest;
 import com.accommodationfinder.model.*;
@@ -123,6 +124,18 @@ class GdprTests {
                 .andExpect(status().isUnauthorized());
 
         verify(mailGateway).send(eq(originalEmail), eq("Your account has been deleted"), anyString());
+    }
+
+    @Test
+    void aLandlordLeavingCancelsAcceptedStaysAndTellsTheTenant() throws Exception {
+        bookingService.decide(bookingId, new BookingDecisionRequest(BookingStatus.CONFIRMED, null), landlord);
+        mockMvc.perform(delete("/api/users/me").header("Authorization", fixtures.bearer(landlord))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"" + TestFixtures.PASSWORD + "\"}"))
+                .andExpect(status().isNoContent());
+        assertThat(bookingRepository.findById(bookingId).orElseThrow().getStatus()).isEqualTo(BookingStatus.CANCELLED);
+        assertThat(userNotificationService.list(tenant.getId(), org.springframework.data.domain.PageRequest.of(0, 10))
+                .content()).anyMatch(n -> n.title().startsWith("Your stay was cancelled"));
     }
 
     @Test

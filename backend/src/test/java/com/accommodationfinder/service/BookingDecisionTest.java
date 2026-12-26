@@ -135,4 +135,17 @@ class BookingDecisionTest {
     void landlordCannotCancelAsTenant() {
         assertThatThrownBy(() -> service.cancel(100L, landlord)).isInstanceOf(ForbiddenException.class);
     }
+
+    @Test
+    void landlordCanCallOffAnAcceptedStayOnlyBeforeItStarts() {
+        booking.setStatus(BookingStatus.CONFIRMED);
+        assertThatThrownBy(() -> service.cancel(100L, landlord))
+            .isInstanceOf(ConflictException.class).hasMessageContaining("already started");
+        booking.setCheckIn(LocalDate.now().plusDays(5));
+        booking.setCheckOut(LocalDate.now().plusDays(60));
+        when(bookings.save(booking)).thenReturn(booking);
+        assertThat(service.cancel(100L, landlord).status()).isEqualTo(BookingStatus.CANCELLED);
+        assertThat(booking.getRoom().getAvailable()).isFalse();
+        verify(notifications).notify(eq(tenant), any(), any(), any(), any());
+    }
 }

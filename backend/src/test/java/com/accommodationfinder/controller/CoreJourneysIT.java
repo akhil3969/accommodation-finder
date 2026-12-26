@@ -105,6 +105,7 @@ class CoreJourneysIT {
         assertThat(notifications.countByRecipientIdAndReadFalse(landlord.getId())).isEqualTo(2);
         assertThat(bookings.findByRoomIdAndStatusInOrderByCheckInAsc(room.getId(), List.of(BookingStatus.CANCELLED)))
             .hasSize(1);
+        assertThat(rooms.findById(room.getId()).orElseThrow().getAvailable()).isTrue();
     }
 
     @Test

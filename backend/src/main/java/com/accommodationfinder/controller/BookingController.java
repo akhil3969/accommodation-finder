@@ -66,7 +66,7 @@ public class BookingController {
     }
 
     @PatchMapping("/{id}/cancel")
-    @Operation(summary = "Cancel your own booking request")
+    @Operation(summary = "Cancel your own booking, or as the landlord a stay you accepted that has not started")
     public BookingResponse cancel(@PathVariable Long id) {
         return bookingService.cancel(id, SecurityUtils.requireCurrentUser());
     }

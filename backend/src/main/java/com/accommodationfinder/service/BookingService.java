@@ -204,25 +204,48 @@ public class BookingService {
         }
     }
 
-    /** Tenant withdraws their own request. */
+    /**
+     * The tenant withdraws a request or a stay; the landlord calls off a stay they accepted.
+     * The landlord can only do that before move-in: cancelling later would also cancel the
+     * tenant's right to review the place.
+     */
     @Transactional
     public BookingResponse cancel(Long bookingId, User actor) {
         Booking booking = getEntityForUpdate(bookingId);
         boolean isTenant = booking.getTenant().getId().equals(actor.getId());
-        if (!isTenant && !SecurityUtils.isAdmin(actor)) {
-            throw new ForbiddenException("Only the tenant can cancel this booking");
+        boolean isLandlord = booking.getRoom().getLandlord().getId().equals(actor.getId());
+        if (!isTenant && !isLandlord && !SecurityUtils.isAdmin(actor)) {
+            throw new ForbiddenException("You are not part of this booking");
         }
         if (booking.getStatus() == BookingStatus.CANCELLED) {
             return bookingMapper.toResponse(booking);
+        }
+        if (isLandlord && booking.getStatus() == BookingStatus.PENDING) {
+            throw new ForbiddenException("Only the tenant can cancel a request - decline it instead");
+        }
+        if (isLandlord && booking.isActive() && !booking.getCheckIn().isAfter(LocalDate.now())) {
+            throw new ConflictException("This stay has already started, so it can no longer be cancelled");
         }
         if (!booking.isActive()) {
             throw new ConflictException("Only pending or confirmed bookings can be cancelled");
         }
 
+        boolean wasAccepted = booking.getStatus() == BookingStatus.CONFIRMED;
         booking.setStatus(BookingStatus.CANCELLED);
         Booking saved = bookingRepository.save(booking);
 
         BookingResponse response = bookingMapper.toResponse(saved);
+        if (isLandlord) {
+            // The listing stays off the market: the landlord may have cancelled because it is gone.
+            notificationService.bookingEvent(saved.getTenant().getEmail(), response);
+            userNotificationService.notify(saved.getTenant(), NotificationType.BOOKING_CANCELLED,
+                    "The landlord cancelled your stay: " + saved.getRoom().getTitle(),
+                    saved.getCheckIn() + " to " + saved.getCheckOut(), "/bookings");
+            return response;
+        }
+        if (wasAccepted) {
+            reopenListing(saved.getRoom());
+        }
         notificationService.bookingEvent(saved.getRoom().getLandlord().getEmail(), response);
         userNotificationService.notify(saved.getRoom().getLandlord(), NotificationType.BOOKING_CANCELLED,
                 saved.getTenant().getName() + " cancelled their request",
@@ -267,6 +290,21 @@ public class BookingService {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /** Accepting a stay took the listing off the market; put it back unless another stay still holds it. */
+    void reopenListing(Room room) {
+        roomRepository.findByIdWithLandlordForUpdate(room.getId());
+        boolean stillHeld = bookingRepository
+                .findByRoomIdAndStatusInOrderByCheckInAsc(room.getId(), List.of(BookingStatus.CONFIRMED))
+                .stream().anyMatch(other -> !other.getCheckOut().isBefore(LocalDate.now()));
+        if (stillHeld || room.isHidden() || Boolean.TRUE.equals(room.getAvailable())) {
+            return;
+        }
+        room.setAvailable(Boolean.TRUE);
+        roomRepository.save(room);
+        notificationService.availabilityChanged(new com.accommodationfinder.dto.RoomDtos.AvailabilityEvent(
+                room.getId(), Boolean.TRUE, room.getTitle(), room.getCity()));
+    }
 
     private void notifyTenantOfDecision(Booking booking) {
         String room = booking.getRoom().getTitle();
