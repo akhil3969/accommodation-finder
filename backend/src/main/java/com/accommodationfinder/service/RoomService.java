@@ -88,6 +88,9 @@ public class RoomService {
     @Transactional(readOnly = true)
     public Room getEntity(Long id) {
         return roomRepository.findByIdWithLandlord(id)
+                // A banned landlord's listing is gone for everyone but the admins who banned them.
+                .filter(room -> room.getLandlord().isEnabled()
+                        || SecurityUtils.currentUser().map(SecurityUtils::isAdmin).orElse(false))
                 .orElseThrow(() -> new ResourceNotFoundException("Room", id));
     }
 

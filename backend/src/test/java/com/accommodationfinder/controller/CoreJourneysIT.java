@@ -81,6 +81,29 @@ class CoreJourneysIT {
     }
 
     @Test
+    void aBannedLandlordsListingLeavesTheSiteUntilTheBanIsLifted() throws Exception {
+        String title = "Banned " + room.getId();
+        room.setTitle(title);
+        rooms.saveAndFlush(room);
+        landlord.setEnabled(false);
+        users.saveAndFlush(landlord);
+        mvc.perform(get("/api/rooms").param("query", title))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());
+        mvc.perform(get("/api/rooms/{id}", room.getId())).andExpect(status().isNotFound());
+        mvc.perform(post("/api/bookings").header("Authorization", fixtures.bearer(tenant))
+            .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
+                "roomId", room.getId(), "checkIn", LocalDate.now().plusDays(10),
+                "checkOut", LocalDate.now().plusDays(45), "guests", 1))))
+            .andExpect(status().isConflict());
+
+        landlord = users.findById(landlord.getId()).orElseThrow();
+        landlord.setEnabled(true);
+        users.saveAndFlush(landlord);
+        mvc.perform(get("/api/rooms").param("query", title))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(1));
+    }
+
+    @Test
     void searchRequestConfirmRefreshAndCancelWithSafeRetries() throws Exception {
         mvc.perform(get("/api/rooms").param("city", "Paris").param("maxPrice", "900"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.content").isArray());

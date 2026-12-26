@@ -66,7 +66,7 @@ public class BookingService {
         if (room.getLandlord().getId().equals(tenant.getId())) {
             throw new BadRequestException("You cannot book your own listing");
         }
-        if (room.isHidden() || !Boolean.TRUE.equals(room.getAvailable())) {
+        if (room.isHidden() || !room.getLandlord().isEnabled() || !Boolean.TRUE.equals(room.getAvailable())) {
             throw new ConflictException("This listing is no longer available");
         }
         int guests = request.guests() == null ? 1 : request.guests();
