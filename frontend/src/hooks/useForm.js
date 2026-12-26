@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { toMessage } from '../api/client';
 
 /**
  * Small controlled-form helper with live validation.
@@ -69,7 +70,8 @@ export default function useForm({ initialValues, validate, onSubmit }) {
         await onSubmit(values);
         return true;
       } catch (error) {
-        setFormError(error?.userMessage || error?.message || 'Something went wrong');
+        // toMessage finds the server's own explanation, such as "confirm your email first".
+        setFormError(error?.userMessage || toMessage(error));
         return false;
       } finally {
         setSubmitting(false);
