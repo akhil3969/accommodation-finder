@@ -27,7 +27,8 @@ done
 if [[ "$ready" != true ]]; then echo 'MySQL did not become ready' >&2; exit 1; fi
 mysql_cmd=(mysql --host="$DB_HOST" --port="$DB_PORT" --user=root)
 "${mysql_cmd[@]}" -e 'CREATE DATABASE drill'
-find "$project_root/backend/src/main/resources/db/migration" -name 'V*.sql' | sort -V | xargs cat | "${mysql_cmd[@]}" drill
+# The space makes V1 sort before V1_1, the order Flyway runs them in.
+find "$project_root/backend/src/main/resources/db/migration" -name 'V*.sql' | sed 's/__/ __/' | sort -V | sed 's/ __/__/' | xargs cat | "${mysql_cmd[@]}" drill
 "${mysql_cmd[@]}" drill -e "INSERT INTO users (name,email,password,role,verification_status)
   VALUES ('Restore Test','restore@example.test','not-a-login-hash','TENANT','NOT_SUBMITTED')"
 backup="$(DB_NAME=drill bash "$project_root/scripts/backup-db.sh" "$scratch")"

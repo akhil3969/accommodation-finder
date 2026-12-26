@@ -115,10 +115,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # The space makes V1 sort before V1_1, the order Flyway runs them in.
       - name: Build a database from the real migrations, with a known row
         run: |
           mysql -h127.0.0.1 -uroot -e "CREATE DATABASE drill"
-          cat $(ls backend/src/main/resources/db/migration/V*.sql | sort -V) | mysql -h127.0.0.1 -uroot drill
+          cat $(ls backend/src/main/resources/db/migration/V*.sql | sed 's/__/ __/' | sort -V | sed 's/ __/__/') | mysql -h127.0.0.1 -uroot drill
           mysql -h127.0.0.1 -uroot drill -e "INSERT INTO users (name, email, password, role, verification_status)
             VALUES ('Drill User', 'drill@example.com', 'x', 'TENANT', 'NOT_SUBMITTED')"
 
