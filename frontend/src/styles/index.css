@@ -1834,6 +1834,8 @@ tbody tr:hover { background: var(--surface-2); }
 .safety-banner--caution { background: var(--warning-soft); border-color: transparent; }
 .safety-banner--normal { background: var(--success-soft); border-color: transparent; }
 .safety-banner__icon { font-size: 1.25rem; line-height: 1.2; }
+/* Grey text is too faint on the tinted backgrounds. */
+.safety-banner .muted { color: var(--text); }
 
 .risk-meter {
   height: 6px;
