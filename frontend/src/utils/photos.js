@@ -51,3 +51,11 @@ export async function preparePhoto(file) {
     bitmap.close();
   }
 }
+
+/**
+ * Uploaded photos are stored as "/api/images/x.jpg". When the API is on another domain
+ * than the site, that path has to point at the API. Full https:// links pass through.
+ */
+export function photoUrl(path, apiBase = import.meta.env?.VITE_API_BASE_URL) {
+  return path?.startsWith('/api/') ? `${(apiBase || '').replace(/\/$/, '')}${path}` : path;
+}

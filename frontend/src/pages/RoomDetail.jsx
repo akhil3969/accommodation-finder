@@ -29,6 +29,7 @@ import {
   placeholderImage,
   todayIso,
 } from '../utils/format';
+import { photoUrl } from '../utils/photos';
 
 const MapView = lazy(() => import('../components/MapView'));
 
@@ -231,7 +232,7 @@ export default function RoomDetail() {
     );
   }
 
-  const images = room.images?.length ? room.images : [placeholderImage(room.id)];
+  const images = room.images?.length ? room.images.map((image) => photoUrl(image)) : [placeholderImage(room.id)];
   const alreadyReviewed = reviews.some((item) => item.author?.id === user?.id);
 
   return (

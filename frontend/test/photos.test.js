@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fitWithin, preparePhoto } from '../src/utils/photos.js';
+import { fitWithin, photoUrl, preparePhoto } from '../src/utils/photos.js';
 
 test('large photos shrink to a 1600 px longest edge and keep their shape', () => {
   assert.deepEqual(fitWithin(4284, 5712), { width: 1200, height: 1600 });
@@ -13,4 +13,11 @@ test('small photos are never enlarged', () => {
 
 test('other file types are refused before any upload', async () => {
   await assert.rejects(preparePhoto({ type: 'image/svg+xml', size: 10 }), /JPEG or PNG/);
+});
+
+test('uploaded photos point at the API, other links are left alone', () => {
+  assert.equal(photoUrl('/api/images/a.jpg', 'https://api.example.com/'), 'https://api.example.com/api/images/a.jpg');
+  assert.equal(photoUrl('/api/images/a.jpg', ''), '/api/images/a.jpg');
+  assert.equal(photoUrl('https://cdn.example.com/a.jpg', 'https://api.example.com'), 'https://cdn.example.com/a.jpg');
+  assert.equal(photoUrl(undefined, 'https://api.example.com'), undefined);
 });

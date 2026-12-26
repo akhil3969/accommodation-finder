@@ -14,6 +14,7 @@ import Pagination from '../components/Pagination';
 import StatusBadge from '../components/StatusBadge';
 import { itemVariants, listVariants } from '../motion/tokens';
 import { formatDate, formatPricePrecise, placeholderImage } from '../utils/format';
+import { photoUrl } from '../utils/photos';
 
 export default function MyBookings() {
   useDocumentTitle('My bookings');
@@ -150,7 +151,7 @@ export default function MyBookings() {
               <div className="card__body booking-row__inner">
                 <img
                   className="booking-row__thumb"
-                  src={booking.roomImage || placeholderImage(booking.roomId)}
+                  src={photoUrl(booking.roomImage) || placeholderImage(booking.roomId)}
                   alt=""
                   loading="lazy"
                 />

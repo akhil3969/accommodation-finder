@@ -4,6 +4,7 @@ import { m } from 'framer-motion';
 import Rating from './Rating';
 import { itemVariants } from '../motion/tokens';
 import { ROOM_TYPE_LABELS, formatPrice, placeholderImage } from '../utils/format';
+import { photoUrl } from '../utils/photos';
 
 /**
  * `forwardRef` is not optional here: AnimatePresence's popLayout mode measures
@@ -37,7 +38,7 @@ const RoomCard = forwardRef(function RoomCard(
     }
   }
 
-  const cover = room.images?.[0] || placeholderImage(room.id);
+  const cover = photoUrl(room.images?.[0]) || placeholderImage(room.id);
 
   return (
     <m.article
