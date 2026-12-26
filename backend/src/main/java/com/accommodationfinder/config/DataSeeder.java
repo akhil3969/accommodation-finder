@@ -2,6 +2,7 @@ package com.accommodationfinder.config;
 
 import com.accommodationfinder.model.*;
 import com.accommodationfinder.repository.*;
+import com.accommodationfinder.service.ScamDetectionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -35,6 +36,7 @@ public class DataSeeder implements CommandLineRunner {
     private final FavoriteRepository favoriteRepository;
     private final MessageRepository messageRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ScamDetectionService scamDetectionService;
 
     public DataSeeder(UserRepository userRepository,
                       RoomRepository roomRepository,
@@ -42,7 +44,8 @@ public class DataSeeder implements CommandLineRunner {
                       ReviewRepository reviewRepository,
                       FavoriteRepository favoriteRepository,
                       MessageRepository messageRepository,
-                      PasswordEncoder passwordEncoder) {
+                      PasswordEncoder passwordEncoder,
+                      ScamDetectionService scamDetectionService) {
         this.userRepository = userRepository;
         this.roomRepository = roomRepository;
         this.bookingRepository = bookingRepository;
@@ -50,6 +53,7 @@ public class DataSeeder implements CommandLineRunner {
         this.favoriteRepository = favoriteRepository;
         this.messageRepository = messageRepository;
         this.passwordEncoder = passwordEncoder;
+        this.scamDetectionService = scamDetectionService;
     }
 
     @Override
@@ -173,6 +177,8 @@ public class DataSeeder implements CommandLineRunner {
         bait.setImages(List.of());
 
         roomRepository.saveAll(List.of(r1, r2, r3, r4, r5, r6, r7, r8, bait));
+        // Listings saved here skip RoomService, which is where a new listing is normally scored.
+        scamDetectionService.rescoreAll();
 
         // --- bookings -------------------------------------------------------
         Booking b1 = booking(r1, akhil, LocalDate.now().plusDays(14), LocalDate.now().plusMonths(10),

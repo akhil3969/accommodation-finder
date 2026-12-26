@@ -6,6 +6,7 @@ import jakarta.persistence.QueryHint;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -59,7 +60,8 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
 
     long countByHiddenTrue();
 
-    /** Listings the scam scorer flagged, worst first - the moderator's work queue. */
+    /** Listings the scam scorer flagged, worst first - the moderator's work queue, with each landlord's name. */
+    @EntityGraph(attributePaths = "landlord")
     List<Room> findTop20ByRiskScoreGreaterThanOrderByRiskScoreDesc(int threshold);
 
     @Query("select distinct r.city from Room r where r.hidden = false order by r.city asc")

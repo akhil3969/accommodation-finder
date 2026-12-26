@@ -161,8 +161,7 @@ public class AdminController {
     @PostMapping("/rooms/rescore")
     @Operation(summary = "Re-run the scam scorer over every listing")
     public Map<String, Object> rescoreAll() {
-        List<com.accommodationfinder.model.Room> rooms = roomRepository.findAll();
-        rooms.forEach(room -> roomRepository.save(scamDetectionService.rescore(room)));
+        List<com.accommodationfinder.model.Room> rooms = scamDetectionService.rescoreAll();
         long flagged = rooms.stream()
                 .filter(room -> room.getRiskScore() != null && room.getRiskScore() >= 25)
                 .count();
