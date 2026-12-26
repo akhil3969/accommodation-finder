@@ -26,7 +26,7 @@ import {
   formatPricePrecise,
   initials,
   nightsBetween,
-  placeholderImage,
+  NO_PHOTO,
   todayIso,
 } from '../utils/format';
 import { photoUrl } from '../utils/photos';
@@ -236,6 +236,7 @@ export default function RoomDetail() {
       <PageTransition className="page">
         <EmptyState
           icon="&#9888;"
+          heading="h1"
           title="Listing unavailable"
           description={error || 'This listing may have been removed.'}
           action={
@@ -253,7 +254,7 @@ export default function RoomDetail() {
     );
   }
 
-  const images = room.images?.length ? room.images.map((image) => photoUrl(image)) : [placeholderImage(room.id)];
+  const images = room.images?.length ? room.images.map((image) => photoUrl(image)) : [NO_PHOTO];
   const alreadyReviewed = reviews.some((item) => item.author?.id === user?.id);
 
   return (

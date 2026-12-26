@@ -59,3 +59,9 @@ export async function preparePhoto(file) {
 export function photoUrl(path, apiBase = import.meta.env?.VITE_API_BASE_URL) {
   return path?.startsWith('/api/') ? `${(apiBase || '').replace(/\/$/, '')}${path}` : path;
 }
+
+/** The small copy of an uploaded photo, for cards and lists. */
+export function smallPhotoUrl(path, apiBase) {
+  const url = photoUrl(path, apiBase);
+  return path?.startsWith('/api/images/') ? `${url}?small=true` : url;
+}

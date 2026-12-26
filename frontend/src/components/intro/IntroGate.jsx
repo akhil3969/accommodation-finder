@@ -8,7 +8,8 @@ const SEEN_KEY = 'accomfinder.introSeen';
  * Decides, once, whether the globe intro plays - and never lets it get in anyone's way:
  * - only when the visit starts on the home page (a shared listing link opens the listing);
  * - only once per browser session;
- * - never for people who asked their device for reduced motion.
+ * - never for people who asked their device for reduced motion;
+ * - never on a slow connection.
  *
  * The site renders underneath the whole time, so its data is already loading;
  * the plain background shows instantly while the globe's code arrives.
@@ -20,6 +21,9 @@ function shouldPlay() {
     // Opened in a background tab: nobody is watching, and browsers pause animation
     // frames there, so it would only sit in front of the page.
     if (document.visibilityState === 'hidden') return false;
+    // The globe would hold a slow or metered connection up before showing a single listing.
+    const { saveData, effectiveType } = navigator.connection || {};
+    if (saveData || ['slow-2g', '2g', '3g'].includes(effectiveType)) return false;
     if (window.sessionStorage.getItem(SEEN_KEY)) return false;
     return true;
   } catch {

@@ -12,7 +12,9 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
+import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -29,6 +31,10 @@ import java.util.stream.Collectors;
 public class ImageStorageService {
     private static final String GENERATED_NAME =
             "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.jpg";
+
+    private static final int FULL_EDGE = 1600;
+    /** Search results show a photo about 400 pixels wide, so this stays sharp on phone screens. */
+    private static final int SMALL_EDGE = 800;
 
     private final Path root;
     private final RateLimiter limiter;
@@ -71,28 +77,43 @@ public class ImageStorageService {
         } catch (javax.imageio.IIOException ex) {
             throw new BadRequestException("The photo is damaged or unsupported");
         }
-        double scale = Math.min(1.0, 1600.0 / Math.max(source.getWidth(), source.getHeight()));
+        BufferedImage full = shrink(source, FULL_EDGE);
+        Files.createDirectories(root);
+        String name = UUID.randomUUID() + ".jpg";
+        write(shrink(full, SMALL_EDGE), smallName(name));
+        write(full, name);
+        return "/api/images/" + name;
+    }
+
+    /** Always draws a new image, so EXIF and other metadata in the upload is left behind. */
+    private static BufferedImage shrink(BufferedImage source, double longestEdge) {
+        double scale = Math.min(1.0, longestEdge / Math.max(source.getWidth(), source.getHeight()));
         BufferedImage clean = new BufferedImage(Math.max(1, (int) (source.getWidth() * scale)),
                 Math.max(1, (int) (source.getHeight() * scale)), BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = clean.createGraphics();
         try {
-            graphics.setColor(java.awt.Color.WHITE);
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            graphics.setColor(Color.WHITE);
             graphics.fillRect(0, 0, clean.getWidth(), clean.getHeight());
             graphics.drawImage(source, 0, 0, clean.getWidth(), clean.getHeight(), null);
         } finally {
             graphics.dispose();
         }
-        Files.createDirectories(root);
-        String name = UUID.randomUUID() + ".jpg";
-        // A new image object and encoder discard original EXIF and other metadata.
+        return clean;
+    }
+
+    private void write(BufferedImage image, String name) throws IOException {
         Path temporary = Files.createTempFile(root, "photo-", ".tmp");
         try {
-            if (!ImageIO.write(clean, "jpeg", temporary.toFile())) throw new IOException("JPEG encoder unavailable");
+            if (!ImageIO.write(image, "jpeg", temporary.toFile())) throw new IOException("JPEG encoder unavailable");
             Files.move(temporary, root.resolve(name));
         } finally {
             Files.deleteIfExists(temporary);
         }
-        return "/api/images/" + name;
+    }
+
+    private static String smallName(String name) {
+        return name.replace(".jpg", "-small.jpg");
     }
 
     /**
@@ -111,12 +132,20 @@ public class ImageStorageService {
                 String name = file.getFileName().toString();
                 if (name.matches(GENERATED_NAME) && !linked.contains(name)
                         && Files.getLastModifiedTime(file).toInstant().isBefore(cutoff)) {
+                    Files.deleteIfExists(root.resolve(smallName(name)));
                     Files.deleteIfExists(file);
                     deleted++;
                 }
             }
         }
         return deleted;
+    }
+
+    /** The small version, or the full photo when it was uploaded before small versions existed. */
+    public Path findSmall(String name) {
+        Path full = find(name);
+        Path small = root.resolve(smallName(name));
+        return Files.isRegularFile(small) ? small : full;
     }
 
     public Path find(String name) {

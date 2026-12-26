@@ -3,15 +3,20 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
-  workers: 1,
-  timeout: 60000,
-  globalTimeout: 180000,
+  workers: 2,
+  timeout: 90000,
+  globalTimeout: 900000,
   expect: { timeout: 10000 },
   reporter: [['list'], ['html', { open: 'never' }]],
   use: { baseURL: 'http://127.0.0.1:15173', reducedMotion: 'reduce', trace: 'retain-on-failure' },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
+    // Other screens and browser engines get the page checks, not the long booking journey.
+    { name: 'small-android', testMatch: 'quality.spec.js', use: { ...devices['Galaxy S9+'] } },
+    { name: 'iphone-safari', testMatch: 'quality.spec.js', use: { ...devices['iPhone 15'] } },
+    { name: 'ipad-safari', testMatch: 'quality.spec.js', use: { ...devices['iPad (gen 7)'] } },
+    { name: 'firefox', testMatch: 'quality.spec.js', use: { ...devices['Desktop Firefox'] } },
   ],
   webServer: [
     {

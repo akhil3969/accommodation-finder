@@ -37,7 +37,7 @@ export default class ErrorBoundary extends Component {
     if (!error) return this.props.children;
 
     return (
-      <main className="page page--narrow">
+      <div className="page page--narrow">
         <div className="empty-state">
           <div className="empty-state__icon" aria-hidden="true">
             &#9888;
@@ -59,7 +59,7 @@ export default class ErrorBoundary extends Component {
             </a>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 }

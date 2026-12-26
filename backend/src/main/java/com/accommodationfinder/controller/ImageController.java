@@ -28,10 +28,11 @@ public class ImageController {
     }
 
     @GetMapping("/{name}")
-    public ResponseEntity<Resource> photo(@PathVariable String name) {
+    public ResponseEntity<Resource> photo(@PathVariable String name,
+                                          @RequestParam(defaultValue = "false") boolean small) {
         return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
                 // Every upload gets a new random name, so a photo at a given URL never changes.
                 .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable())
-                .body(new FileSystemResource(storage.find(name)));
+                .body(new FileSystemResource(small ? storage.findSmall(name) : storage.find(name)));
     }
 }

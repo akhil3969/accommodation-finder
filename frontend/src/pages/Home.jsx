@@ -282,7 +282,7 @@ export default function Home() {
         </div>
       </section>
 
-      <main className="page">
+      <div className="page">
         <div className="page-header">
           <div>
             <h2>Rooms</h2>
@@ -313,6 +313,7 @@ export default function Home() {
             {error && (
               <EmptyState
                 icon="&#9888;"
+                isError
                 title="Could not load listings"
                 description={error}
                 action={
@@ -377,7 +378,7 @@ export default function Home() {
             )}
           </aside>
         </div>
-      </main>
+      </div>
     </PageTransition>
   );
 }

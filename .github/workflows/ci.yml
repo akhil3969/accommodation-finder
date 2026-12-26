@@ -76,9 +76,9 @@ jobs:
           cache: maven
       - name: Package isolated browser-test API
         run: mvn -B -ntp -f ../backend/pom.xml package -DskipTests
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Browser journeys (desktop and mobile Chromium)
+      - name: Install Chromium, Firefox and WebKit (Safari's engine)
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Browser journeys, accessibility, slow network and other devices
         run: npm run test:e2e
       - name: Keep browser evidence
         if: failure()

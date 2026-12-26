@@ -147,7 +147,7 @@ export default function LandlordDashboard() {
   if (loading) return <Loader label="Loading your dashboard..." />;
   if (loadError) return (
     <PageTransition className="page">
-      <EmptyState title="Could not load your dashboard" description={loadError}
+      <EmptyState isError title="Could not load your dashboard" description={loadError}
         action={<button type="button" className="btn btn--primary" onClick={load}>Try again</button>} />
     </PageTransition>
   );

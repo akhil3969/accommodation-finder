@@ -77,6 +77,7 @@ export default function Checklist() {
       <PageTransition className="page page--narrow">
         <EmptyState
           icon="&#9888;"
+          isError
           title="Could not load your checklist"
           description={error || 'Please try again.'}
           action={
@@ -124,7 +125,7 @@ export default function Checklist() {
             </strong>
             <span className="small muted">{percentage}%</span>
           </div>
-          <div className="progress-bar" role="progressbar" aria-valuenow={percentage}
+          <div className="progress-bar" role="progressbar" aria-label="Checklist progress" aria-valuenow={percentage}
                aria-valuemin={0} aria-valuemax={100}>
             <m.div
               className="progress-bar__fill"

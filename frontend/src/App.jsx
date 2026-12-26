@@ -62,7 +62,7 @@ export default function App() {
       <VerifyEmailBanner />
       <OnPageChange pathname={location.pathname} />
 
-      <div className="app-shell__content" id="main-content">
+      <main className="app-shell__content" id="main-content" tabIndex={-1}>
         <ErrorBoundary resetKey={location.pathname}>
           <Suspense fallback={<Loader label="Loading..." />}>
             {/* mode="wait" lets the outgoing page finish leaving before the next
@@ -174,7 +174,7 @@ export default function App() {
             </AnimatePresence>
           </Suspense>
         </ErrorBoundary>
-      </div>
+      </main>
 
       <Footer />
     </div>
