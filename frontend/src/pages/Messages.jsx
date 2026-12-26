@@ -23,7 +23,7 @@ export default function Messages() {
   useDocumentTitle('Messages');
 
   const { user } = useAuth();
-  const { publish, connected } = useRealtime();
+  const { connected } = useRealtime();
   const { refresh: refreshUnread } = useInbox();
   const toast = useToast();
   const location = useLocation();
@@ -163,12 +163,14 @@ export default function Messages() {
     setSending(true);
 
     try {
-      // Prefer the socket; the server echoes the stored message back to both
-      // sides, which is what replaces the optimistic copy above.
-      if (connected && publish('/app/chat.send', payload)) return;
-
+      // Sent over HTTP even when the socket is up: a refusal comes back as an error we
+      // can show, while a refused socket frame just disappears. The socket still delivers
+      // the stored message to both sides, sometimes before this call returns.
       const saved = await messageApi.send(payload);
-      setMessages((current) => current.map((item) => (item.id === optimistic.id ? saved : item)));
+      setMessages((current) => {
+        const others = current.filter((item) => item.id !== optimistic.id && item.id !== saved.id);
+        return [...others, saved];
+      });
       loadThreads();
     } catch (error) {
       setMessages((current) => current.filter((item) => item.id !== optimistic.id));
@@ -195,7 +197,7 @@ export default function Messages() {
           <p>
             {connected
               ? 'Connected — messages arrive instantly.'
-              : 'Offline — messages will be sent over HTTP.'}
+              : 'Reconnecting — you can still send messages.'}
           </p>
         </div>
         <div className="live-strip">
