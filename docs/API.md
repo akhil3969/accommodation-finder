@@ -258,6 +258,7 @@ tenant per listing.
 | PUT | `/api/users/me` | ✔ | Update name / phone / bio / avatar |
 | POST | `/api/users/me/password` | ✔ | Change password |
 | POST | `/api/users/me/become-landlord` | ✔ | Upgrade a tenant account |
+| POST | `/api/users/me/verification-request` | ✔ | Landlord asks a moderator to verify them |
 | GET | `/api/users/me/export` | ✔ | Everything held about you, as a JSON download (GDPR access/portability) |
 | DELETE | `/api/users/me` | ✔ | `{ "password": "..." }` - erase your account (GDPR erasure) |
 
