@@ -7,6 +7,7 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import useForm, { compact, rules } from '../hooks/useForm';
 import PageTransition from '../components/PageTransition';
 import Loader, { ButtonSpinner } from '../components/Loader';
+import { preparePhoto } from '../utils/photos';
 import Field, { TextAreaField, TextField } from '../components/Field';
 import EmptyState from '../components/EmptyState';
 import { ROOM_TYPE_LABELS, todayIso } from '../utils/format';
@@ -148,10 +149,7 @@ export default function RoomEditor() {
     setUploadError(null);
     try {
       for (const file of files) {
-        if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-          throw new Error('Choose JPEG or PNG photos no larger than 5 MB each.');
-        }
-        const { url } = await roomApi.uploadPhoto(file);
+        const { url } = await roomApi.uploadPhoto(await preparePhoto(file));
         setValues((current) => ({ ...current, images: [current.images, url].filter(Boolean).join('\n') }));
       }
       toast.success('Photos uploaded');
@@ -428,7 +426,7 @@ export default function RoomEditor() {
             <input id="photos" type="file" accept="image/jpeg,image/png" multiple
               disabled={uploading || form.submitting} onChange={uploadPhotos}
               aria-describedby="photo-help" />
-            <p id="photo-help" className="small muted">Public listing photos only. JPEG or PNG, up to 5 MB each.</p>
+            <p id="photo-help" className="small muted">Public listing photos only. JPEG or PNG, straight from your phone is fine.</p>
             {uploading && <p role="status">Uploading photos…</p>}
             {uploadError && <p role="alert">{uploadError}</p>}
           </div>
