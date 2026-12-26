@@ -9,8 +9,10 @@ import com.accommodationfinder.repository.RoomRepository;
 import com.accommodationfinder.repository.UserRepository;
 import com.accommodationfinder.repository.BookingRepository;
 import com.accommodationfinder.repository.NotificationRepository;
+import com.accommodationfinder.repository.PageViewRepository;
 import com.accommodationfinder.security.JwtService;
 import com.accommodationfinder.service.BookingService;
+import com.accommodationfinder.service.PageViewService;
 import com.accommodationfinder.support.TestFixtures;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
@@ -53,6 +55,8 @@ class MySqlMigrationIT {
     static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.0");
 
     @Autowired private Flyway flyway;
+    @Autowired private PageViewService pageViewService;
+    @Autowired private PageViewRepository pageViewRepository;
     @Autowired private BookingService bookingService;
     @Autowired private UserRepository userRepository;
     @Autowired private RoomRepository roomRepository;
@@ -68,6 +72,17 @@ class MySqlMigrationIT {
         assertThat(applied).isNotEmpty();
         assertThat(applied).allSatisfy(m -> assertThat(m.getState().isFailed()).isFalse());
         assertThat(flyway.info().pending()).isEmpty();
+    }
+
+    @Test
+    void pageViewsAddUpInOneRowPerPageAndDay() {
+        pageViewService.record("/rooms/1");
+        pageViewService.record("/rooms/2");
+        pageViewService.record("/not-a-page");
+        assertThat(pageViewRepository.findAll()).singleElement().satisfies(row -> {
+            assertThat(row.getPage()).isEqualTo("/rooms/:id");
+            assertThat(row.getViews()).isEqualTo(2);
+        });
     }
 
     @Test

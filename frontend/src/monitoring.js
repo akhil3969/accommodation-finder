@@ -28,6 +28,12 @@ export function reportError(error) {
   send('/api/public/errors', describeError(error, window.location.pathname));
 }
 
+/** Counts the visit. Browsers that ask not to be tracked are left out entirely. */
+export function countPageView(path) {
+  if (!import.meta.env.PROD || navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
+  send('/api/public/page-views', { path: path.slice(0, 200) });
+}
+
 export function startMonitoring() {
   if (!import.meta.env.PROD) return;
   window.addEventListener('error', (event) => {

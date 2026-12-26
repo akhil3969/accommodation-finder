@@ -2,6 +2,7 @@ package com.accommodationfinder.monitoring;
 
 import com.accommodationfinder.exception.TooManyRequestsException;
 import com.accommodationfinder.security.RateLimiter;
+import com.accommodationfinder.service.PageViewService;
 import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.swagger.v3.oas.annotations.Operation;
@@ -26,7 +27,7 @@ import java.time.Duration;
  */
 @RestController
 @RequestMapping("/api/public")
-@Tag(name = "Monitoring", description = "Browser crash and page speed reports")
+@Tag(name = "Monitoring", description = "Browser crashes, page speed and visit counts")
 public class BrowserReportController {
 
     private static final Logger log = LoggerFactory.getLogger(BrowserReportController.class);
@@ -41,11 +42,16 @@ public class BrowserReportController {
                            @NotNull @PositiveOrZero Double value) {
     }
 
+    public record PageViewed(@NotBlank @Size(max = 200) String path) {
+    }
+
+    private final PageViewService pageViews;
     private final AlertService alerts;
     private final RateLimiter rateLimiter;
     private final MeterRegistry metrics;
 
-    public BrowserReportController(AlertService alerts, RateLimiter rateLimiter, MeterRegistry metrics) {
+    public BrowserReportController(PageViewService pageViews, AlertService alerts, RateLimiter rateLimiter, MeterRegistry metrics) {
+        this.pageViews = pageViews;
         this.alerts = alerts;
         this.rateLimiter = rateLimiter;
         this.metrics = metrics;
@@ -72,6 +78,13 @@ public class BrowserReportController {
     public void vital(@Valid @RequestBody WebVital vital) {
         DistributionSummary.builder("web.vitals").tag("name", vital.name())
                 .publishPercentiles(0.5, 0.75, 0.95).register(metrics).record(vital.value());
+    }
+
+    @PostMapping("/page-views")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Count one page view")
+    public void pageView(@Valid @RequestBody PageViewed view) {
+        pageViews.record(view.path());
     }
 
     /** Keeps a visitor from forging extra log lines. */

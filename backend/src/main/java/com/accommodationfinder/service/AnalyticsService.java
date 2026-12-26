@@ -30,15 +30,18 @@ public class AnalyticsService {
     private final RoomRepository roomRepository;
     private final BookingRepository bookingRepository;
     private final ReportRepository reportRepository;
+    private final PageViewRepository pageViewRepository;
 
     public AnalyticsService(UserRepository userRepository,
                             RoomRepository roomRepository,
                             BookingRepository bookingRepository,
-                            ReportRepository reportRepository) {
+                            ReportRepository reportRepository,
+                            PageViewRepository pageViewRepository) {
         this.userRepository = userRepository;
         this.roomRepository = roomRepository;
         this.bookingRepository = bookingRepository;
         this.reportRepository = reportRepository;
+        this.pageViewRepository = pageViewRepository;
     }
 
     @Transactional(readOnly = true)
@@ -51,10 +54,12 @@ public class AnalyticsService {
                 padSeries(userRepository.countPerDaySince(since), window),
                 padSeries(roomRepository.countPerDaySince(since), window),
                 padSeries(bookingRepository.countPerDaySince(since), window),
+                padSeries(pageViewRepository.countPerDaySince(since.toLocalDate()), window),
                 toCategories(roomRepository.countByCity(), 8),
                 bookingsByStatus(),
                 toCategories(userRepository.countByNationality(), 10),
                 listingsByType(),
+                toCategories(pageViewRepository.countByPageSince(since.toLocalDate()), 10),
                 window);
     }
 

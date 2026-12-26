@@ -104,10 +104,12 @@ public final class AdminDtos {
             List<TimePoint> signupsPerDay,
             List<TimePoint> listingsPerDay,
             List<TimePoint> bookingsPerDay,
+            List<TimePoint> pageViewsPerDay,
             List<CategoryCount> listingsByCity,
             List<CategoryCount> bookingsByStatus,
             List<CategoryCount> usersByNationality,
             List<CategoryCount> listingsByType,
+            List<CategoryCount> pageViewsByPage,
             int days
     ) {
     }
