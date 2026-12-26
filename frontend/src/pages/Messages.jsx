@@ -115,6 +115,24 @@ export default function Messages() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.roomId, active?.userId]);
 
+  // Loading a conversation is what marks it read on the server, so a message that arrives
+  // while its thread is on screen has to load it again. A tab in the background is not
+  // being read: it catches up when the person comes back to it.
+  const markActiveRead = useCallback(async () => {
+    if (!active || document.hidden) return;
+    try {
+      await messageApi.conversation(active.roomId, active.userId);
+      await Promise.all([refreshUnread(), loadThreads()]);
+    } catch {
+      /* the badge stays lit, which is the safe way to be wrong */
+    }
+  }, [active, refreshUnread, loadThreads]);
+
+  useEffect(() => {
+    document.addEventListener('visibilitychange', markActiveRead);
+    return () => document.removeEventListener('visibilitychange', markActiveRead);
+  }, [markActiveRead]);
+
   // Live delivery for whichever thread is open, plus an inbox refresh.
   useSubscription('/user/queue/messages', (message) => {
     const involvesActive =
@@ -131,6 +149,10 @@ export default function Messages() {
         );
         return [...withoutPending, message];
       });
+      if (message.sender?.id !== user?.id && !document.hidden) {
+        markActiveRead();
+        return;
+      }
     }
     loadThreads();
   });
