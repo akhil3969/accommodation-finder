@@ -41,6 +41,7 @@ class EndpointAuthorizationIT {
             "GET /api/aid/room/{roomId}", "GET /api/aid/room/{roomId}/summary",
             "GET /api/aid/visale/room/{roomId}", "GET /api/aid/zone",
             "POST /api/aid/estimate", "POST /api/aid/visale",
+            "POST /api/public/errors", "POST /api/public/vitals",
             "GET /api/newcomer/guides", "GET /api/newcomer/guides/{slug}",
             "GET /api/newcomer/neighbourhood/{roomId}", "GET /api/newcomer/safety/{roomId}");
 

@@ -78,6 +78,11 @@ app:
     email-flows: { limit: 5,  window: 1h }
     messages:    { limit: 20, window: 1m }
     api:         { limit: 300, window: 1m }
+  monitoring:
+    alert-webhook-url: ${ALERT_WEBHOOK_URL:}   # Slack or Discord; empty = log only
+    alert-quiet-period: 15m                    # the same problem alerts once per period
+    metrics-token: ${METRICS_TOKEN:}
+    slow-request: 1s
   # One-shot creation of the first admin on an empty production database.
   # Ignored once any admin exists; see config/AdminBootstrap.java.
   bootstrap:
@@ -85,13 +90,17 @@ app:
     admin-password: ${ADMIN_PASSWORD:}
     admin-name: ${ADMIN_NAME:Administrator}
 
-# Health only: /actuator/health (plus /liveness and /readiness for the host).
-# No details to anonymous callers - they would reveal the database and mail setup.
+# /actuator/health (plus /liveness and /readiness for the host) is public, without details:
+# they would reveal the database and mail setup. Metrics need an admin or METRICS_TOKEN.
 management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,metrics,prometheus
+  metrics:
+    distribution:
+      percentiles:
+        http.server.requests: 0.5, 0.95, 0.99
   endpoint:
     health:
       probes:
@@ -109,5 +118,7 @@ springdoc:
     operations-sorter: method
 
 logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
   level:
     com.accommodationfinder: INFO

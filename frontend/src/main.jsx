@@ -8,8 +8,11 @@ import { ToastProvider } from './context/ToastContext';
 import { RealtimeProvider } from './context/RealtimeContext';
 import { InboxProvider } from './context/InboxContext';
 import { ConfirmProvider } from './context/ConfirmContext';
+import { startMonitoring } from './monitoring';
 import 'leaflet/dist/leaflet.css';
 import './styles/index.css';
+
+startMonitoring();
 
 const loadMotionFeatures = () => import('./motion/features').then((module) => module.default);
 

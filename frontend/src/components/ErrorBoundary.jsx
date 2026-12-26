@@ -1,4 +1,5 @@
 import { Component } from 'react';
+import { reportError } from '../monitoring';
 
 /**
  * Last line of defence around the routed content.
@@ -20,6 +21,7 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     console.error('Unhandled error while rendering', error, info?.componentStack);
+    reportError(error);
   }
 
   componentDidUpdate(previousProps) {
@@ -44,7 +46,6 @@ export default class ErrorBoundary extends Component {
           <p className="muted">
             The rest of the app is still fine. Try this page again, or head back to search.
           </p>
-          <p className="small muted">{error.message}</p>
           <div className="row" style={{ justifyContent: 'center' }}>
             <button
               type="button"
