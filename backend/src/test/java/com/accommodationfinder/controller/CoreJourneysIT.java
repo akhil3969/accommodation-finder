@@ -66,6 +66,9 @@ class CoreJourneysIT {
     void hiddenListingCannotBeReadOrBookedAndUnsupportedSortReturns400() throws Exception {
         room.setHidden(true);
         rooms.saveAndFlush(room);
+        for (String path : new String[]{"/api/aid/room/", "/api/newcomer/safety/", "/api/newcomer/neighbourhood/"}) {
+            mvc.perform(get(path + room.getId())).andExpect(status().isNotFound());
+        }
         mvc.perform(get("/api/rooms/{id}", room.getId())).andExpect(status().isNotFound());
         mvc.perform(get("/api/rooms/{id}", room.getId()).header("Authorization", fixtures.bearer(landlord)))
             .andExpect(status().isOk());

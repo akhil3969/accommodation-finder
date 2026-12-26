@@ -11,7 +11,9 @@ public record RateLimitProperties(
         Rule login,
         Rule register,
         Rule emailFlows,
-        Rule messages
+        Rule messages,
+        /** Everything under /api together: generous for a person, tight for a scraper. */
+        Rule api
 ) {
     public record Rule(int limit, Duration window) {
     }

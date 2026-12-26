@@ -73,16 +73,23 @@ public class RoomService {
 
     @Transactional(readOnly = true)
     public RoomResponse findById(Long id) {
-        Room room = getEntity(id);
-        boolean canSeeHidden = SecurityUtils.currentUser().map(user ->
-                SecurityUtils.isAdmin(user) || room.getLandlord().getId().equals(user.getId())).orElse(false);
-        if (room.isHidden() && !canSeeHidden) throw new ResourceNotFoundException("Room", id);
+        Room room = getVisibleEntity(id);
         double average = reviewRepository.averageRatingForRoom(id);
         long count = reviewRepository.countByRoomId(id);
         Boolean favorite = SecurityUtils.currentUser()
                 .map(user -> favoriteRepository.existsByUserIdAndRoomId(user.getId(), id))
                 .orElse(null);
         return roomMapper.toResponse(room, average, count, favorite);
+    }
+
+    /** A listing the current visitor may see: a hidden one is a 404 to all but its owner and admins. */
+    @Transactional(readOnly = true)
+    public Room getVisibleEntity(Long id) {
+        Room room = getEntity(id);
+        boolean canSeeHidden = SecurityUtils.currentUser().map(user ->
+                SecurityUtils.isAdmin(user) || room.getLandlord().getId().equals(user.getId())).orElse(false);
+        if (room.isHidden() && !canSeeHidden) throw new ResourceNotFoundException("Room", id);
+        return room;
     }
 
     @Transactional(readOnly = true)

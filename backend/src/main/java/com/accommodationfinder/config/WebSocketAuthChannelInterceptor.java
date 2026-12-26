@@ -39,7 +39,14 @@ public class WebSocketAuthChannelInterceptor implements ChannelInterceptor {
         StompHeaderAccessor accessor =
                 MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
 
-        if (accessor == null || !StompCommand.CONNECT.equals(accessor.getCommand())) {
+        if (accessor == null) {
+            return message;
+        }
+        if (!isAllowed(accessor)) {
+            log.warn("Blocked STOMP {} to {}", accessor.getCommand(), accessor.getDestination());
+            return null;   // drops the frame
+        }
+        if (!StompCommand.CONNECT.equals(accessor.getCommand())) {
             return message;
         }
 
@@ -66,6 +73,22 @@ public class WebSocketAuthChannelInterceptor implements ChannelInterceptor {
             log.debug("STOMP CONNECT with invalid token: {}", ex.getMessage());
         }
         return message;
+    }
+
+    /**
+     * The simple broker relays any SEND to /topic or /user as is, so without this check an
+     * anonymous visitor could push fake listings or chat messages to everyone online.
+     * Clients talk to the app through /app only, and listen on public topics or their own queues.
+     */
+    private static boolean isAllowed(StompHeaderAccessor accessor) {
+        String destination = accessor.getDestination() == null ? "" : accessor.getDestination();
+        if (StompCommand.SEND.equals(accessor.getCommand())) {
+            return destination.startsWith("/app/");
+        }
+        if (StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
+            return destination.startsWith("/topic/") || destination.startsWith("/user/queue/");
+        }
+        return true;
     }
 
     private String firstHeader(StompHeaderAccessor accessor, String name) {

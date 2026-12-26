@@ -76,6 +76,7 @@ app:
     register:    { limit: 3,  window: 1h }
     email-flows: { limit: 5,  window: 1h }
     messages:    { limit: 20, window: 1m }
+    api:         { limit: 300, window: 1m }
   # One-shot creation of the first admin on an empty production database.
   # Ignored once any admin exists; see config/AdminBootstrap.java.
   bootstrap:

@@ -22,6 +22,9 @@ import java.util.Map;
  * guessing on login, mass sign-ups, and anything that sends an email (which costs money
  * and can be used to spam a victim's inbox).
  *
+ * On top of that, all /api requests from one IP share a general limit, which protects the
+ * public search and the free address and map services behind it from scrapers.
+ *
  * Message sending is limited per user inside MessageService instead, because chat also
  * arrives over the WebSocket and never passes through this filter.
  *
@@ -37,10 +40,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final RateLimiter rateLimiter;
     private final ObjectMapper objectMapper;
     private final Map<String, RateLimitProperties.Rule> rules;
+    private final RateLimitProperties.Rule apiRule;
 
     public RateLimitFilter(RateLimiter rateLimiter, RateLimitProperties properties, ObjectMapper objectMapper) {
         this.rateLimiter = rateLimiter;
         this.objectMapper = objectMapper;
+        this.apiRule = properties.api();
         this.rules = Map.of(
                 "/api/auth/login", properties.login(),
                 "/api/auth/register", properties.register(),
@@ -52,7 +57,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
-        return !"POST".equals(request.getMethod()) || !rules.containsKey(request.getRequestURI());
+        return !request.getRequestURI().startsWith("/api/") || "OPTIONS".equals(request.getMethod());
     }
 
     @Override
@@ -60,10 +65,13 @@ public class RateLimitFilter extends OncePerRequestFilter {
                                     @NonNull HttpServletResponse response,
                                     @NonNull FilterChain filterChain) throws ServletException, IOException {
         String path = request.getRequestURI();
-        RateLimitProperties.Rule rule = rules.get(path);
-        String key = path + "|" + request.getRemoteAddr();
+        String ip = request.getRemoteAddr();
 
-        RateLimiter.Decision decision = rateLimiter.tryAcquire(key, rule.limit(), rule.window());
+        RateLimiter.Decision decision = rateLimiter.tryAcquire("api|" + ip, apiRule.limit(), apiRule.window());
+        RateLimitProperties.Rule rule = "POST".equals(request.getMethod()) ? rules.get(path) : null;
+        if (decision.allowed() && rule != null) {
+            decision = rateLimiter.tryAcquire(path + "|" + ip, rule.limit(), rule.window());
+        }
         if (decision.allowed()) {
             filterChain.doFilter(request, response);
             return;
@@ -74,7 +82,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         response.setHeader("Retry-After", String.valueOf(decision.retryAfterSeconds()));
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         ApiError body = ApiError.of(429, HttpStatus.TOO_MANY_REQUESTS.getReasonPhrase(),
-                "Too many attempts - please wait " + decision.retryAfterSeconds() + " seconds and try again",
+                "Too many requests - please wait " + decision.retryAfterSeconds() + " seconds and try again",
                 path);
         objectMapper.writeValue(response.getOutputStream(), body);
     }

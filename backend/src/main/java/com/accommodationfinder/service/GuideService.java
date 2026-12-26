@@ -31,6 +31,7 @@ public class GuideService {
     @Transactional(readOnly = true)
     public GuideDetail bySlug(String slug) {
         GuideArticle article = repository.findBySlug(slug)
+                .filter(GuideArticle::isPublished)      // drafts stay in the admin console
                 .orElseThrow(() -> new ResourceNotFoundException("Guide '" + slug + "' not found"));
         return toDetail(article);
     }

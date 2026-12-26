@@ -37,7 +37,7 @@ public class AidController {
     @GetMapping("/room/{roomId}")
     @Operation(summary = "Housing benefit estimate for one listing, personalised if signed in")
     public AplEstimate forRoom(@PathVariable Long roomId) {
-        Room room = roomService.getEntity(roomId);
+        Room room = roomService.getVisibleEntity(roomId);
         User me = SecurityUtils.currentUser().orElse(null);
         return housingAidService.estimateForRoom(room, me);
     }
@@ -45,7 +45,7 @@ public class AidController {
     @GetMapping("/room/{roomId}/summary")
     @Operation(summary = "The one-glance answer: real monthly cost, guarantor, money needed upfront")
     public AffordabilitySummary summary(@PathVariable Long roomId) {
-        Room room = roomService.getEntity(roomId);
+        Room room = roomService.getVisibleEntity(roomId);
         return housingAidService.summarise(room, SecurityUtils.currentUser().orElse(null));
     }
 
@@ -83,7 +83,7 @@ public class AidController {
     @GetMapping("/visale/room/{roomId}")
     @Operation(summary = "Guarantor check for a specific listing")
     public VisaleCheck visaleForRoom(@PathVariable Long roomId) {
-        Room room = roomService.getEntity(roomId);
+        Room room = roomService.getVisibleEntity(roomId);
         User me = SecurityUtils.currentUser().orElse(null);
 
         BigDecimal charges = Boolean.TRUE.equals(room.getBillsIncluded())
