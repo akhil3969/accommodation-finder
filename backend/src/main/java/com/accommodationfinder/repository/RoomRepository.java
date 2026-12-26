@@ -22,7 +22,7 @@ import java.util.Optional;
 public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificationExecutor<Room> {
 
     /** Eagerly loads the landlord so detail responses do not lazy-load outside the session. */
-    @Query("select r from Room r join fetch r.landlord where r.id = :id")
+    @Query("select r from Room r join fetch r.landlord where r.id = :id and r.deletedAt is null")
     Optional<Room> findByIdWithLandlord(@Param("id") Long id);
 
     /**
@@ -42,13 +42,17 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
      * `open-in-view` is off, so touching the lazy proxy afterwards threw
      * LazyInitializationException and the endpoint returned a 500.
      */
-    @Query(value = "select r from Room r join fetch r.landlord",
-           countQuery = "select count(r) from Room r")
+    @Query(value = "select r from Room r join fetch r.landlord where r.deletedAt is null",
+           countQuery = "select count(r) from Room r where r.deletedAt is null")
     Page<Room> findAllWithLandlord(Pageable pageable);
 
-    Page<Room> findByLandlordId(Long landlordId, Pageable pageable);
+    @Query("select r from Room r where r.landlord.id = :landlordId and r.deletedAt is null")
+    Page<Room> findByLandlordId(@Param("landlordId") Long landlordId, Pageable pageable);
 
-    long countByLandlordId(Long landlordId);
+    @Query("select count(r) from Room r where r.landlord.id = :landlordId and r.deletedAt is null")
+    long countByLandlordId(@Param("landlordId") Long landlordId);
+
+    long countByDeletedAtIsNull();
 
     long countByLandlordIdAndAvailableTrue(Long landlordId);
 
@@ -58,11 +62,12 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
 
     long countByVerifiedTrue();
 
+    @Query("select count(r) from Room r where r.hidden = true and r.deletedAt is null")
     long countByHiddenTrue();
 
     /** Listings the scam scorer flagged, worst first - the moderator's work queue, with each landlord's name. */
     @EntityGraph(attributePaths = "landlord")
-    List<Room> findTop20ByRiskScoreGreaterThanOrderByRiskScoreDesc(int threshold);
+    List<Room> findTop20ByDeletedAtIsNullAndRiskScoreGreaterThanOrderByRiskScoreDesc(int threshold);
 
     @Query("select distinct r.city from Room r where r.hidden = false order by r.city asc")
     List<String> findDistinctCities();

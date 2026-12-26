@@ -67,7 +67,7 @@ public class AnalyticsService {
                 userRepository.countByRole(Role.TENANT),
                 userRepository.countByRole(Role.LANDLORD),
                 userRepository.countByCreatedAtAfter(weekAgo),
-                roomRepository.count(),
+                roomRepository.countByDeletedAtIsNull(),
                 roomRepository.countByAvailableTrue(),
                 roomRepository.countByVerifiedTrue(),
                 roomRepository.countByHiddenTrue(),
@@ -78,7 +78,7 @@ public class AnalyticsService {
                 bookingRepository.countByRequestedAtAfter(weekAgo),
                 reportRepository.countByStatus(ReportStatus.OPEN),
                 userRepository.countByVerificationStatus(VerificationStatus.PENDING),
-                roomRepository.findTop20ByRiskScoreGreaterThanOrderByRiskScoreDesc(50).size());
+                roomRepository.findTop20ByDeletedAtIsNullAndRiskScoreGreaterThanOrderByRiskScoreDesc(50).size());
     }
 
     // ------------------------------------------------------------------ series

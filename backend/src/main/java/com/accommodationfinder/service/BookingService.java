@@ -174,6 +174,36 @@ public class BookingService {
                 "Your stay is complete - you can now review " + saved.getRoom().getTitle(), null, "/bookings");
     }
 
+    /**
+     * Ends whatever is still open on a listing that is being deleted, and tells each tenant.
+     * An accepted stay blocks the deletion unless {@code cancelAccepted} is set.
+     */
+    @Transactional
+    public void closeForRemovedListing(Long roomId, boolean cancelAccepted) {
+        List<Booking> open = bookingRepository.findByRoomIdAndStatusInOrderByCheckInAsc(roomId, BLOCKING_STATUSES)
+                .stream()
+                // A stay that is over keeps its record; StayCompletionJob completes it.
+                .filter(booking -> booking.getStatus() == BookingStatus.PENDING
+                        || !booking.getCheckOut().isBefore(LocalDate.now()))
+                .toList();
+        if (!cancelAccepted && open.stream().anyMatch(booking -> booking.getStatus() == BookingStatus.CONFIRMED)) {
+            throw new ConflictException("You accepted a stay on this listing that is not over yet, "
+                    + "so it cannot be deleted. Mark it as taken instead.");
+        }
+        for (Booking booking : open) {
+            boolean accepted = booking.getStatus() == BookingStatus.CONFIRMED;
+            booking.setStatus(accepted ? BookingStatus.CANCELLED : BookingStatus.REJECTED);
+            booking.setLandlordResponse("This listing was removed.");
+            Booking saved = bookingRepository.save(booking);
+            notificationService.bookingEvent(saved.getTenant().getEmail(), bookingMapper.toResponse(saved));
+            userNotificationService.notify(saved.getTenant(),
+                    accepted ? NotificationType.BOOKING_CANCELLED : NotificationType.BOOKING_REJECTED,
+                    (accepted ? "Your stay was cancelled: " : "Your booking request was declined: ")
+                            + saved.getRoom().getTitle(),
+                    "This listing was removed.", "/bookings");
+        }
+    }
+
     /** Tenant withdraws their own request. */
     @Transactional
     public BookingResponse cancel(Long bookingId, User actor) {

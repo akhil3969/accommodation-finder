@@ -28,6 +28,7 @@ public class RoomService {
     private final GeocodingService geocodingService;
     private final ScamDetectionService scamDetectionService;
     private final HousingAidService housingAidService;
+    private final BookingService bookingService;
 
     public RoomService(RoomRepository roomRepository,
                        ReviewRepository reviewRepository,
@@ -38,7 +39,8 @@ public class RoomService {
                        NotificationService notificationService,
                        GeocodingService geocodingService,
                        ScamDetectionService scamDetectionService,
-                       HousingAidService housingAidService) {
+                       HousingAidService housingAidService,
+                       BookingService bookingService) {
         this.roomRepository = roomRepository;
         this.reviewRepository = reviewRepository;
         this.favoriteRepository = favoriteRepository;
@@ -49,6 +51,7 @@ public class RoomService {
         this.geocodingService = geocodingService;
         this.scamDetectionService = scamDetectionService;
         this.housingAidService = housingAidService;
+        this.bookingService = bookingService;
     }
 
     // ---------------------------------------------------------------- queries
@@ -165,7 +168,13 @@ public class RoomService {
     public void delete(Long id, User actor) {
         Room room = getEntity(id);
         SecurityUtils.requireOwnerOrAdmin(actor, room.getLandlord().getId(), "delete this listing");
-        roomRepository.delete(room);
+        // Same lock a booking request takes, so none can slip in while the listing goes.
+        roomRepository.findByIdWithLandlordForUpdate(id);
+        // An admin must be able to pull a scam even when a stay was already accepted on it.
+        bookingService.closeForRemovedListing(id, SecurityUtils.isAdmin(actor));
+        favoriteRepository.deleteByRoomId(id);
+        room.markDeleted();
+        roomRepository.save(room);
         notificationService.availabilityChanged(new AvailabilityEvent(id, false, room.getTitle(), room.getCity()));
     }
 

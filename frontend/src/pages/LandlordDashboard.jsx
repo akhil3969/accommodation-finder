@@ -81,15 +81,15 @@ export default function LandlordDashboard() {
     const agreed = await confirm({
       title: 'Delete this listing?',
       message: `"${room.title}" will disappear from search immediately.`,
-      detail: 'Requests already made against it are cancelled. This cannot be undone.',
+      detail: 'Open requests are declined and those tenants are told. This cannot be undone.',
       confirmLabel: 'Delete listing',
       tone: 'danger',
     });
     if (!agreed) return;
     try {
       await roomApi.remove(room.id);
-      setListings((current) => current.filter((item) => item.id !== room.id));
       toast.success('Listing deleted');
+      load();
     } catch (error) {
       toast.error(toMessage(error));
     }
