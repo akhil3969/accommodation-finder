@@ -1,0 +1,110 @@
+# ---------------------------------------------------------------------------
+#  The public site on one server: HTTPS, website, API, database and backups.
+#  Staging uses this same file on another server, with its own deploy/.env.
+#
+#  Set-up, deploys, rollbacks and restores: docs/OPERATIONS.md
+#  Start it with scripts/deploy.sh, which also backs up, checks and rolls back.
+# ---------------------------------------------------------------------------
+name: accomfinder
+
+x-restart-and-logs: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: '5' }   # logs must not fill the disk
+
+services:
+  # The only container open to the internet. Gets and renews the certificate itself.
+  caddy:
+    <<: *service
+    image: caddy:2-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in deploy/.env}
+    ports: ['80:80', '443:443', '443:443/udp']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [frontend]
+
+  frontend:
+    <<: *service
+    image: ${IMAGE_PREFIX:?set IMAGE_PREFIX in deploy/.env}-frontend:${VERSION:?use scripts/deploy.sh}
+    depends_on:
+      # nginx looks the backend's address up once, so it restarts along with it.
+      backend: { condition: service_healthy, restart: true }
+
+  backend:
+    <<: *service
+    image: ${IMAGE_PREFIX}-backend:${VERSION}
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DATABASE_URL: jdbc:mysql://mysql:3306/accommodation_finder?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+      DB_USER: accomfinder
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in deploy/.env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in deploy/.env}
+      FRONTEND_URL: https://${SITE_ADDRESS}
+      CORS_ORIGINS: https://${SITE_ADDRESS}
+      SEO_INDEXABLE: ${SEO_INDEXABLE:-true}
+      # No value here: left out completely until deploy/.env sets it.
+      SPRING_MAIL_HOST:
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-AccomFinder <no-reply@${SITE_ADDRESS}>}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    volumes:
+      - listing-photos:/app/uploads
+    depends_on:
+      mysql: { condition: service_healthy }
+    healthcheck:
+      # The Java image has no curl.
+      test: ['CMD', 'bash', '-c', 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /actuator/health/readiness HTTP/1.0\r\n\r\n" >&3 && grep -q UP <&3']
+      interval: 5s
+      timeout: 5s
+      retries: 6
+      start_period: 90s
+
+  mysql:
+    <<: *service
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: accommodation_finder
+      MYSQL_USER: accomfinder           # the app never connects as root
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in deploy/.env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # Over TCP: during first start MySQL answers on its socket before it is ready.
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uaccomfinder -p"$$MYSQL_PASSWORD" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Backs up the database and the photos every day, and reports a failure to the webhook.
+  backup:
+    <<: *service
+    image: mysql:8.0
+    entrypoint: ['bash', '/scripts/backup-daily.sh']
+    environment:
+      DB_HOST: mysql
+      DB_NAME: accommodation_finder
+      DB_USER: accomfinder
+      DB_PASSWORD: ${DB_PASSWORD}
+      PHOTOS_DIR: /photos
+      RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+    volumes:
+      - ../scripts:/scripts:ro
+      - ../backups:/backups
+      - listing-photos:/photos:ro
+    depends_on:
+      mysql: { condition: service_healthy }
+
+volumes:
+  caddy-data:
+  mysql-data:
+  listing-photos:

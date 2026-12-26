@@ -267,17 +267,26 @@ tests use real Spring Security/services/H2; MySqlMigrationIT uses actual MySQL 8
 browser journeys use real HTTP and isolated H2 demo data. SMTP delivery is not proved by
 any mock. Backend dependency advisory scanning and full-history secret scanning remain pending.
 
-Next public-launch actions, in order:
+## Update of 23 December 2026
 
-1. Choose API/frontend/MySQL hosting, configure persistent photo storage, HTTPS and a
-   database account restricted to the application schema; run the actual prod-profile
-   tenant/landlord smoke journey in staging. Current Compose is a local dev setup.
-2. Configure SMTP and sender identity. Verify inbox delivery and single-use links for
-   signup/reset plus an offline booking notification. Add provider retry/duplicate evidence.
-3. Track image ownership/references and delete unused/erased-account image files under a
-   documented retention policy. Add a storage quota and offsite image backup.
-4. Test app-level recovery from a restored DB/photo snapshot; schedule backups and set
-   health/workflow/error alerts on the selected host.
-5. Complete backend advisory/full-history secret scans, accessibility and supported-browser
-   checks, agreed load targets, and observed student/landlord acceptance. Record outcomes,
-   including failures, before changing the public release verdict.
+These replace the older statements above where the two differ.
+
+| Was open | Now |
+|---|---|
+| Photo ownership and clean-up | Photos nobody links to are deleted within 8 days, also after an account is erased (ImageStorageServiceTest, GdprTests) |
+| Backend advisory scan | 27 advisories found with OSV-Scanner. 22 fixed by newer Tomcat, Jackson, Log4j and Commons Lang; 5 set aside with reasons in `osv-scanner.toml`. Runs weekly in CI |
+| Full-history secret scan | gitleaks: only a sample token in the documentation. Runs in CI |
+| Restore of database and photos through the app | Done in containers: backup, destroy, restore, start, listing and photo visible again. CI repeats it |
+| Bad deployment | Done in containers: a version that does not start is replaced by the previous one; manual rollback also works |
+| Request ids, central error alerts | Done, see `docs/OPERATIONS.md` |
+| Accessibility | axe finds no WCAG 2.1 A/AA errors on 19 pages. A test with a real screen reader is still open |
+| Browsers and devices | Pages checked at phone, tablet and desktop size. Firefox and WebKit run in CI. Real devices are still open |
+
+Still needed before inviting real users:
+
+1. A server, a domain, an email provider with SPF, DKIM and DMARC, and spending limits
+   (`docs/OPERATIONS.md`).
+2. The launch steps 8 and "Test them" on staging, with real email and a real phone.
+3. The legal operator's name and contact address in the privacy policy.
+4. One student and one landlord who complete the main tasks without help.
+5. The move to Spring Boot 4, because 3.5 no longer gets free security fixes.

@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "The shortened example token in docs/API.md"
+regexes = ['''^eyJhbGciOiJIUzI1NiJ9\.*$''']

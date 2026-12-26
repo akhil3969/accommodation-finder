@@ -1,0 +1,26 @@
+# Runs the smoke test against the live site. A failure turns this red, and GitHub emails you.
+# Off until the repository variable SITE_URL is set, for example to https://example.com
+# (Settings > Secrets and variables > Actions > Variables).
+#
+# GitHub may start scheduled runs late, so an outage of a few minutes can go unseen.
+# docs/OPERATIONS.md has the one-minute monitor to add for that.
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    if: vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: scripts/smoke-test.sh "$SITE_URL" || { sleep 30; scripts/smoke-test.sh "$SITE_URL"; }
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}

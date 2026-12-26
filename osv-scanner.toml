@@ -1,0 +1,28 @@
+# Known advisories in Spring 6.2 / Spring Boot 3.5 whose fix exists only in Spring Boot 4.
+# Each one is about a feature this app does not use. The dates make the scan fail again
+# later, so that this list gets a second look.
+
+[[IgnoredVulns]]
+id = "GHSA-qrf8-rpgm-gx6r"
+effectiveUntil = 2027-03-31
+reason = "Only affects rules built with EndpointRequest or PathRequest; SecurityConfig uses neither."
+
+[[IgnoredVulns]]
+id = "GHSA-53cv-4frm-9p27"
+effectiveUntil = 2027-03-31
+reason = "Only affects WebFlux on Jetty; this app is Spring MVC on Tomcat and sets no cookies."
+
+[[IgnoredVulns]]
+id = "GHSA-549f-4rpc-3rw9"
+effectiveUntil = 2027-03-31
+reason = "Only affects form errors rendered into HTML on the server; this API answers in JSON."
+
+[[IgnoredVulns]]
+id = "GHSA-j9f9-w8pj-32f8"
+effectiveUntil = 2027-03-31
+reason = "Only affects server-sent events with view fragments; there are none."
+
+[[IgnoredVulns]]
+id = "GHSA-pc63-qcmh-9cmg"
+effectiveUntil = 2027-03-31
+reason = "Only affects XsltView; there are no server-rendered views."
