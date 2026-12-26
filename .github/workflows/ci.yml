@@ -23,7 +23,7 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-java@v5
         with:
@@ -52,7 +52,7 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v5
         with:
@@ -113,7 +113,7 @@ jobs:
       DB_PASSWORD: drill-only-password
       MYSQL_PWD: drill-only-password
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # The space makes V1 sort before V1_1, the order Flyway runs them in.
       - name: Build a database from the real migrations, with a known row
@@ -155,7 +155,7 @@ jobs:
       IMAGE_PREFIX: ghcr.io/${{ github.repository }}
       VERSION: ${{ github.sha }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Build
         run: |
