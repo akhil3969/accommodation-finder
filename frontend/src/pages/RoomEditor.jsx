@@ -26,6 +26,7 @@ const EMPTY = {
   country: 'France',
   price: '',
   deposit: '',
+  chargesAmount: '',
   sizeSqm: '',
   bedrooms: 1,
   bathrooms: 1,
@@ -67,6 +68,7 @@ function validate(values) {
       rules.required(values.price, 'A monthly rent') ||
       rules.number(values.price, { min: 1, max: 100000, label: 'The rent' }),
     deposit: rules.number(values.deposit, { min: 0, max: 100000, label: 'The deposit' }),
+    chargesAmount: rules.number(values.chargesAmount, { min: 0, max: 10000, label: 'The charges' }),
     sizeSqm: rules.number(values.sizeSqm, { min: 1, max: 2000, label: 'The size' }),
     bedrooms: rules.number(values.bedrooms, { min: 0, max: 20, label: 'Bedrooms' }),
     bathrooms: rules.number(values.bathrooms, { min: 0, max: 20, label: 'Bathrooms' }),
@@ -90,6 +92,7 @@ function buildPayload(values) {
     country: values.country,
     price: numeric(values.price),
     deposit: numeric(values.deposit),
+    chargesAmount: numeric(values.chargesAmount),
     sizeSqm: numeric(values.sizeSqm),
     bedrooms: numeric(values.bedrooms),
     bathrooms: numeric(values.bathrooms),
@@ -172,6 +175,7 @@ export default function RoomEditor() {
           ...room,
           price: room.price ?? '',
           deposit: room.deposit ?? '',
+          chargesAmount: room.chargesAmount ?? '',
           sizeSqm: room.sizeSqm ?? '',
           latitude: room.latitude ?? '',
           longitude: room.longitude ?? '',
@@ -302,6 +306,18 @@ export default function RoomEditor() {
               required
               value={form.values.price}
               error={form.errorFor('price')}
+              onChange={form.handleChange}
+              onBlur={form.handleBlur}
+            />
+            <TextField
+              id="chargesAmount"
+              label="Monthly charges (€)"
+              type="number"
+              min="0"
+              step="5"
+              hint="Bills on top of the rent. Leave empty if there are none."
+              value={form.values.chargesAmount}
+              error={form.errorFor('chargesAmount')}
               onChange={form.handleChange}
               onBlur={form.handleBlur}
             />
