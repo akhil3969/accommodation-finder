@@ -351,6 +351,7 @@ Every setting has a working default; override with environment variables.
 | `NOTIFICATION_EMAIL_DELAY` | `10m` | How long a notification stays unread before it is emailed |
 | `CORS_ORIGINS` | `http://localhost:5173,http://localhost:3000` | Comma separated |
 | `VITE_API_BASE_URL` | empty | Frontend: leave empty to use the Vite dev proxy |
+| `VITE_CONTACT_EMAIL` | empty | Frontend: public contact address in the footer and privacy policy |
 
 ---
 

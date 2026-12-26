@@ -65,7 +65,7 @@ app:
     email-check-interval: 60000
   legal:
     # Bump when the terms or privacy policy change; stored per user at sign-up.
-    terms-version: "2026-10"
+    terms-version: "2026-12"
   retention:
     read-notifications: 90d
     expired-tokens: 7d

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import PageTransition from '../components/PageTransition';
+import { CONTACT_LABEL, CONTACT_URL, OPERATOR_NAME } from '../config/operator';
 
 /**
  * Privacy policy and terms. Registration records which version a person accepted
@@ -9,7 +10,7 @@ import PageTransition from '../components/PageTransition';
  * Written to describe what the code actually does. It is a starting point, not legal
  * advice: have it reviewed before real people rely on it.
  */
-const VERSION = '2026-10';
+const VERSION = '2026-12';
 
 function Privacy() {
   return (
@@ -19,8 +20,8 @@ function Privacy() {
 
       <h2>Who is responsible</h2>
       <p>
-        AccomFinder is operated by its author (see the contact link in the footer). That person is the data controller
-        for the information described below.
+        AccomFinder is operated by {OPERATOR_NAME}, who is the data controller for the information described below.
+        Contact: <a href={CONTACT_URL}>{CONTACT_LABEL}</a>.
       </p>
 
       <h2>What we hold, and why</h2>
