@@ -158,6 +158,22 @@ public class BookingService {
         return response;
     }
 
+    /** Called by {@link StayCompletionJob}, so reviews never depend on the landlord's goodwill. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void completeFinishedStay(Long bookingId) {
+        Booking booking = getEntityForUpdate(bookingId);
+        // Re-check under the lock: it may have been completed or cancelled since the job listed it.
+        if (booking.getStatus() != BookingStatus.CONFIRMED || !booking.getCheckOut().isBefore(LocalDate.now())) {
+            return;
+        }
+        booking.setStatus(BookingStatus.COMPLETED);
+        Booking saved = bookingRepository.save(booking);
+
+        notificationService.bookingEvent(saved.getTenant().getEmail(), bookingMapper.toResponse(saved));
+        userNotificationService.notify(saved.getTenant(), NotificationType.BOOKING_COMPLETED,
+                "Your stay is complete - you can now review " + saved.getRoom().getTitle(), null, "/bookings");
+    }
+
     /** Tenant withdraws their own request. */
     @Transactional
     public BookingResponse cancel(Long bookingId, User actor) {

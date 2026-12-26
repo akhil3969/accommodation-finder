@@ -33,7 +33,7 @@ public class ReviewController {
 
     @PostMapping("/room/{roomId}")
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Leave a review - requires a confirmed or completed stay")
+    @Operation(summary = "Leave a review - requires a completed stay")
     public ResponseEntity<ReviewResponse> create(@PathVariable Long roomId,
                                                  @Valid @RequestBody ReviewRequest request) {
         ReviewResponse response = reviewService.create(roomId, request, SecurityUtils.requireCurrentUser());

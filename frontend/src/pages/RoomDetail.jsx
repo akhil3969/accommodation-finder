@@ -473,7 +473,7 @@ export default function RoomDetail() {
                   >
                     <h4 style={{ margin: 0 }}>Leave a review</h4>
                     <p className="small muted" style={{ margin: 0 }}>
-                      Reviews are open after the landlord marks your stay completed, on or after check-out.
+                      Reviews open once your stay is completed, at the latest the day after check-out.
                     </p>
                     <RatingInput
                       value={reviewForm.values.rating}

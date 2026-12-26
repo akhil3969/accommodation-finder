@@ -27,6 +27,9 @@ app:
   # across unrelated tests. RateLimitTests switches them back on for itself.
   rate-limit:
     enabled: false
+  # Tests call the stay-completion job themselves.
+  bookings:
+    completion-cron: "-"
   # The email job must only run when a test calls it, never on a background timer
   # halfway through another test.
   notifications:
