@@ -46,7 +46,7 @@ export default function AccountMenu({ user, links, onSignOut }) {
         className="menu__button"
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label={`Account menu for ${user?.name}`}
+        aria-label={`${initials(user?.name)}, account menu for ${user?.name}`}
         onClick={() => setOpen((value) => !value)}
       >
         <span className="avatar avatar--sm" aria-hidden="true">

@@ -45,7 +45,7 @@ export function toMessage(error) {
   const data = error?.response?.data;
   if (!data) {
     return error?.message === 'Network Error'
-      ? 'Cannot reach the server. Is the backend running on port 8080?'
+      ? 'Cannot reach the server. Check your connection and try again.'
       : error?.message || 'Something went wrong';
   }
   if (data.fieldErrors && Object.keys(data.fieldErrors).length) {

@@ -32,6 +32,7 @@ export default function OverviewTab() {
   const signupsPerDay = bundle.signupsPerDay || [];
   const listingsPerDay = bundle.listingsPerDay || [];
   const bookingsPerDay = bundle.bookingsPerDay || [];
+  const pageViewsPerDay = bundle.pageViewsPerDay || [];
 
   // All three are counts per day, so they share one axis honestly.
   const activitySeries = [
@@ -85,7 +86,25 @@ export default function OverviewTab() {
           <LineChart series={activitySeries} />
         </ChartCard>
 
+        {/* Its own chart: visits run far higher than signups and would flatten the lines above. */}
+        <ChartCard
+          title="Page views"
+          subtitle="Counted without cookies. Browsers that ask not to be tracked are left out"
+          tableHeaders={['Date', 'Views']}
+          tableRows={pageViewsPerDay.map((point) => [point.date, point.value])}
+        >
+          <LineChart series={[{ label: 'Page views', data: pageViewsPerDay }]} />
+        </ChartCard>
+
         <div className="chart-grid">
+          <ChartCard
+            title="Most opened pages"
+            tableHeaders={['Page', 'Views']}
+            tableRows={(bundle.pageViewsByPage || []).map((row) => [row.label, row.value])}
+          >
+            <BarChart data={bundle.pageViewsByPage || []} colourIndex={0} />
+          </ChartCard>
+
           <ChartCard
             title="Where our users come from"
             subtitle="The reason this platform exists, in one chart"

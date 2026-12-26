@@ -81,8 +81,8 @@ export default function Navbar() {
   const linkClass = ({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`;
 
   const messagesLink = (
-    <NavLink to="/messages" className={linkClass} aria-label={unread ? `Messages, ${unread} unread` : undefined}>
-      Messages
+    <NavLink to="/messages" className={linkClass} aria-label={unread ? `Messages ${unread} unread` : undefined}>
+      Messages{' '}
       <UnreadBadge count={unread} />
     </NavLink>
   );

@@ -101,6 +101,7 @@ export default function MapView({ rooms = [], center, zoom = 12, height, scrollZ
           key={room.id}
           position={[Number(room.latitude), Number(room.longitude)]}
           icon={pin(room.available)}
+          title={room.title}
         >
           <Popup>
             <strong>{room.title}</strong>

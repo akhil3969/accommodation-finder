@@ -66,6 +66,9 @@ class CoreJourneysIT {
     void hiddenListingCannotBeReadOrBookedAndUnsupportedSortReturns400() throws Exception {
         room.setHidden(true);
         rooms.saveAndFlush(room);
+        for (String path : new String[]{"/api/aid/room/", "/api/newcomer/safety/", "/api/newcomer/neighbourhood/"}) {
+            mvc.perform(get(path + room.getId())).andExpect(status().isNotFound());
+        }
         mvc.perform(get("/api/rooms/{id}", room.getId())).andExpect(status().isNotFound());
         mvc.perform(get("/api/rooms/{id}", room.getId()).header("Authorization", fixtures.bearer(landlord)))
             .andExpect(status().isOk());
@@ -78,6 +81,29 @@ class CoreJourneysIT {
             .andExpect(status().isBadRequest());
         mvc.perform(get("/api/rooms").param("query", "' OR 1=1 --"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());
+    }
+
+    @Test
+    void aBannedLandlordsListingLeavesTheSiteUntilTheBanIsLifted() throws Exception {
+        String title = "Banned " + room.getId();
+        room.setTitle(title);
+        rooms.saveAndFlush(room);
+        landlord.setEnabled(false);
+        users.saveAndFlush(landlord);
+        mvc.perform(get("/api/rooms").param("query", title))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());
+        mvc.perform(get("/api/rooms/{id}", room.getId())).andExpect(status().isNotFound());
+        mvc.perform(post("/api/bookings").header("Authorization", fixtures.bearer(tenant))
+            .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of(
+                "roomId", room.getId(), "checkIn", LocalDate.now().plusDays(10),
+                "checkOut", LocalDate.now().plusDays(45), "guests", 1))))
+            .andExpect(status().isConflict());
+
+        landlord = users.findById(landlord.getId()).orElseThrow();
+        landlord.setEnabled(true);
+        users.saveAndFlush(landlord);
+        mvc.perform(get("/api/rooms").param("query", title))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(1));
     }
 
     @Test
@@ -105,6 +131,7 @@ class CoreJourneysIT {
         assertThat(notifications.countByRecipientIdAndReadFalse(landlord.getId())).isEqualTo(2);
         assertThat(bookings.findByRoomIdAndStatusInOrderByCheckInAsc(room.getId(), List.of(BookingStatus.CANCELLED)))
             .hasSize(1);
+        assertThat(rooms.findById(room.getId()).orElseThrow().getAvailable()).isTrue();
     }
 
     @Test

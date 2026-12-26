@@ -58,6 +58,13 @@ public class UserController {
         return userService.becomeLandlord(SecurityUtils.requireCurrentUser());
     }
 
+    @PostMapping("/me/verification-request")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Ask a moderator to verify your identity as a landlord")
+    public UserSummary requestVerification() {
+        return userService.requestVerification(SecurityUtils.requireCurrentUser());
+    }
+
     @GetMapping("/me/export")
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Download everything held about you as JSON (GDPR right of access and portability)")

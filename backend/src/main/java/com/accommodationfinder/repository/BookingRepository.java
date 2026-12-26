@@ -27,6 +27,11 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query("select b from Booking b where b.id = :id")
     Optional<Booking> findByIdForUpdate(@Param("id") Long id);
 
+    /** Confirmed stays whose check-out day is over; see StayCompletionJob. */
+    @Query("select b.id from Booking b "
+            + "where b.status = com.accommodationfinder.model.BookingStatus.CONFIRMED and b.checkOut < :today")
+    List<Long> findIdsOfFinishedStays(@Param("today") LocalDate today);
+
     Page<Booking> findByTenantIdOrderByRequestedAtDesc(Long tenantId, Pageable pageable);
 
     Page<Booking> findByRoomLandlordIdOrderByRequestedAtDesc(Long landlordId, Pageable pageable);

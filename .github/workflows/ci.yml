@@ -76,9 +76,9 @@ jobs:
           cache: maven
       - name: Package isolated browser-test API
         run: mvn -B -ntp -f ../backend/pom.xml package -DskipTests
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Browser journeys (desktop and mobile Chromium)
+      - name: Install Chromium, Firefox and WebKit (Safari's engine)
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Browser journeys, accessibility, slow network and other devices
         run: npm run test:e2e
       - name: Keep browser evidence
         if: failure()
@@ -115,10 +115,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # The space makes V1 sort before V1_1, the order Flyway runs them in.
       - name: Build a database from the real migrations, with a known row
         run: |
           mysql -h127.0.0.1 -uroot -e "CREATE DATABASE drill"
-          mysql -h127.0.0.1 -uroot drill < backend/src/main/resources/db/migration/V1__initial_schema.sql
+          cat $(ls backend/src/main/resources/db/migration/V*.sql | sed 's/__/ __/' | sort -V | sed 's/ __/__/') | mysql -h127.0.0.1 -uroot drill
           mysql -h127.0.0.1 -uroot drill -e "INSERT INTO users (name, email, password, role, verification_status)
             VALUES ('Drill User', 'drill@example.com', 'x', 'TENANT', 'NOT_SUBMITTED')"
 
@@ -139,3 +140,48 @@ jobs:
           if DB_NAME=drill_restored scripts/restore-db.sh "$(cat "$RUNNER_TEMP/backup-path")"; then
             echo "restore-db should have refused"; exit 1
           fi
+
+  release:
+    name: Images - build, run the real stack, publish
+    needs: [backend, frontend, backup-restore-drill]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      IMAGE_PREFIX: ghcr.io/${{ github.repository }}
+      VERSION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build
+        run: |
+          docker build --tag "$IMAGE_PREFIX-backend:$VERSION" backend
+          docker build --tag "$IMAGE_PREFIX-frontend:$VERSION" \
+            --build-arg VITE_CONTACT_EMAIL="${{ vars.CONTACT_EMAIL }}" frontend
+
+      # The same files and the same script as on the server, on https://localhost.
+      - name: Deploy and smoke test
+        run: |
+          sed -e 's/^SITE_ADDRESS=.*/SITE_ADDRESS=localhost/' \
+              -e "s#^IMAGE_PREFIX=.*#IMAGE_PREFIX=$IMAGE_PREFIX#" \
+              -e "s/^\(DB_PASSWORD\|DB_ROOT_PASSWORD\|JWT_SECRET\)=/&$(openssl rand -hex 32)/" \
+              deploy/.env.example > deploy/.env
+          scripts/deploy.sh "$VERSION"
+
+      - name: Deploy again, which backs up, then prove that the backup can be used
+        run: |
+          scripts/deploy.sh "$VERSION"
+          sudo chown -R "$USER" backups
+          scripts/verify-backup.sh
+
+      # scripts/deploy.sh <commit id> on the server picks these up.
+      - name: Publish
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE_PREFIX-backend:$VERSION"
+          docker push "$IMAGE_PREFIX-frontend:$VERSION"

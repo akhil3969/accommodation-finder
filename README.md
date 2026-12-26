@@ -10,7 +10,7 @@
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-4479a1?style=flat-square&logo=mysql)
 ![WebSocket](https://img.shields.io/badge/STOMP-WebSocket-blue?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-black?style=flat-square)
-[![CI](https://github.com/akhil3969/accomidation-finder/actions/workflows/ci.yml/badge.svg)](https://github.com/akhil3969/accomidation-finder/actions/workflows/ci.yml)
+[![CI](https://github.com/akhil3969/accommodation-finder/actions/workflows/ci.yml/badge.svg)](https://github.com/akhil3969/accommodation-finder/actions/workflows/ci.yml)
 
 ---
 
@@ -128,8 +128,8 @@ figures and links out to the official simulator.
 
 `/admin`, four tabs:
 
-- **Overview** - signups, listings and bookings over time on one chart, plus where
-  users are arriving from, listings by city, and the booking funnel. Every chart
+- **Overview** - signups, listings and bookings over time on one chart, page views
+  (counted without cookies), plus where users are arriving from, listings by city, and the booking funnel. Every chart
   has a "show numbers" table view.
 - **Moderation** - the report queue, landlord verification, the listings the scam
   scorer flagged, and an audit log of every moderator decision. Moderation without
@@ -350,32 +350,35 @@ Every setting has a working default; override with environment variables.
 | `MAIL_FROM` | `AccomFinder <no-reply@accomfinder.app>` | Sender address |
 | `NOTIFICATION_EMAIL_DELAY` | `10m` | How long a notification stays unread before it is emailed |
 | `CORS_ORIGINS` | `http://localhost:5173,http://localhost:3000` | Comma separated |
+| `SEO_INDEXABLE` | `true` | `false` on staging: search engines are told to stay away |
+| `ALERT_WEBHOOK_URL` | empty | Slack or Discord webhook for server errors and browser crashes |
+| `METRICS_TOKEN` | empty | Lets a monitoring service read `/actuator/prometheus` |
 | `VITE_API_BASE_URL` | empty | Frontend: leave empty to use the Vite dev proxy |
+| `VITE_CONTACT_EMAIL` | empty | Frontend: public contact address in the footer and privacy policy |
 
 ---
 
-## Deployment notes
+## Going live
 
-- Run with `SPRING_PROFILES_ACTIVE=prod` against an empty MySQL database. Flyway creates
-  and upgrades the schema on startup; Hibernate only validates it, and seeding is off.
-- Point the host's health check at `/actuator/health` (or `/actuator/health/liveness` and
-  `/actuator/health/readiness`). It answers `{"status":"UP"}` and nothing more.
-- Back up daily with `scripts/backup-db.sh` (cron or the host's scheduled jobs), copy the
-  file off the database server with `BACKUP_S3_URI`, and restore one into a scratch
-  database every so often with `scripts/restore-db.sh`.
-- Supply a real `JWT_SECRET`. The app refuses to start if it is missing, shorter than 32
-  characters, the public demo value, or the value that was once committed to this repository.
-- Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` for the first boot to create the initial admin
-  (seeding is off in prod), then remove them.
-- The prod profile hides exception messages and stack traces from clients, keeps the H2
-  console closed, and turns off SQL logging, which would otherwise record personal data.
-- Set `SPRING_MAIL_HOST` and friends. Without SMTP nobody can verify an email or reset a
-  password; the prod profile logs a warning at startup if it is missing.
-- Rate limits are per instance and use the client IP from `X-Forwarded-For` (the prod
-  profile trusts the proxy). Behind several instances, move them to Redis or nginx.
-- `npm run build` emits a static `dist/` — serve it from any CDN or the bundled nginx image.
-- The in-memory STOMP broker is fine for a single instance. To run more than one, swap
-  `enableSimpleBroker` for `enableStompBrokerRelay` and put RabbitMQ or ActiveMQ behind it.
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md) covers the server, domain and HTTPS, email records,
+staging, deploys and rollbacks, backups and restores, monitoring, costs and leaked secrets.
+
+```bash
+cp deploy/.env.example deploy/.env      # fill it in; SITE_ADDRESS=localhost to try it at home
+scripts/deploy.sh <commit id>           # backs up, starts, smoke-tests, undoes itself on failure
+scripts/deploy.sh --rollback
+scripts/verify-backup.sh                # restores the newest backup and starts the app on it
+scripts/smoke-test.sh https://example.com
+```
+
+Good to know before changing how it runs:
+
+- `SPRING_PROFILES_ACTIVE=prod` needs an empty or existing MySQL database. Flyway creates and
+  upgrades the tables on startup, Hibernate only checks them, and no demo data is added.
+- The app refuses to start in production with a missing, short, demo or once-leaked `JWT_SECRET`.
+- Rate limits and the in-memory STOMP broker are per instance. To run more than one, move the
+  limits to Redis or nginx, and swap `enableSimpleBroker` for `enableStompBrokerRelay` with
+  RabbitMQ behind it.
 
 ---
 
@@ -395,8 +398,11 @@ Every setting has a working default; override with environment variables.
 - [x] GDPR: consent, data export, account erasure, retention
 - [x] Rate limiting and concurrency-safe bookings
 - [x] CI on GitHub Actions
-- [ ] Image upload to object storage (currently URLs)
-- [ ] Deployment on Railway / Render
+- [ ] Listing photos in object storage (now on the server's disk)
+- [x] Production and staging setup with rollback, backups, alerts and uptime check
+- [x] SEO: sitemap, structured data, link previews
+- [ ] Move to Spring Boot 4 (3.5 no longer gets free security fixes)
+- [ ] First public deployment
 
 ---
 

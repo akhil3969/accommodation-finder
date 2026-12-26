@@ -196,6 +196,8 @@ a {
   text-decoration: none;
   transition: color var(--transition-fast);
 }
+/* Inside a sentence, colour alone does not tell a link from the words around it. */
+p a:not(.btn), .center > a:not(.btn) { text-decoration: underline; text-underline-offset: 0.15em; }
 a:hover { color: var(--primary-strong); text-decoration: underline; text-underline-offset: 0.15em; }
 
 img { max-width: 100%; display: block; }
@@ -1456,7 +1458,7 @@ tbody tr:hover { background: var(--surface-2); }
   border-bottom-right-radius: 5px;
 }
 .bubble--pending { opacity: 0.6; }
-.bubble__time { display: block; font-size: 0.68rem; opacity: 0.65; margin-top: 0.2rem; }
+.bubble__time { display: block; font-size: 0.68rem; opacity: 0.9; margin-top: 0.2rem; }
 
 /* --------------------------------------------------------------- toasts */
 
@@ -1832,6 +1834,8 @@ tbody tr:hover { background: var(--surface-2); }
 .safety-banner--caution { background: var(--warning-soft); border-color: transparent; }
 .safety-banner--normal { background: var(--success-soft); border-color: transparent; }
 .safety-banner__icon { font-size: 1.25rem; line-height: 1.2; }
+/* Grey text is too faint on the tinted backgrounds. */
+.safety-banner .muted { color: var(--text); }
 
 .risk-meter {
   height: 6px;

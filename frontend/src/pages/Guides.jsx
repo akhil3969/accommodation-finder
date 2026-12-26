@@ -64,6 +64,7 @@ export default function Guides() {
       {error && (
         <EmptyState
           icon="&#9888;"
+          isError
           title="Could not load the guides"
           description={error}
           action={

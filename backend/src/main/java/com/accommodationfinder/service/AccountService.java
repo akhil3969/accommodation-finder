@@ -20,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -55,6 +56,7 @@ public class AccountService {
     private final ReviewMapper reviewMapper;
     private final UserNotificationService userNotificationService;
     private final EmailService emailService;
+    private final BookingService bookingService;
     private final PasswordEncoder passwordEncoder;
 
     @SuppressWarnings("checkstyle:ParameterNumber")
@@ -74,6 +76,7 @@ public class AccountService {
                           ReviewMapper reviewMapper,
                           UserNotificationService userNotificationService,
                           EmailService emailService,
+                          BookingService bookingService,
                           PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.bookingRepository = bookingRepository;
@@ -91,6 +94,7 @@ public class AccountService {
         this.reviewMapper = reviewMapper;
         this.userNotificationService = userNotificationService;
         this.emailService = emailService;
+        this.bookingService = bookingService;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -169,10 +173,34 @@ public class AccountService {
                     "The landlord has closed their account.", "/bookings");
         }
 
+        // Accepted stays that have not started end too. One already under way keeps its record,
+        // so the tenant can still review it.
+        for (Booking booking : bookingRepository.findByTenantAndStatus(id, BookingStatus.CONFIRMED)) {
+            if (booking.getCheckIn().isAfter(LocalDate.now())) {
+                booking.setStatus(BookingStatus.CANCELLED);
+                bookingService.reopenListing(booking.getRoom());
+                userNotificationService.notify(booking.getRoom().getLandlord(), NotificationType.BOOKING_CANCELLED,
+                        "A stay you accepted was cancelled",
+                        "The tenant for " + booking.getRoom().getTitle() + " has closed their account.",
+                        "/dashboard");
+            }
+        }
+        for (Booking booking : bookingRepository.findByLandlordAndStatus(id, BookingStatus.CONFIRMED)) {
+            if (booking.getCheckIn().isAfter(LocalDate.now())) {
+                booking.setStatus(BookingStatus.CANCELLED);
+                booking.setLandlordResponse("The landlord has closed their account.");
+                userNotificationService.notify(booking.getTenant(), NotificationType.BOOKING_CANCELLED,
+                        "Your stay was cancelled: " + booking.getRoom().getTitle(),
+                        "The landlord has closed their account. Look for another place as soon as you can.",
+                        "/bookings");
+            }
+        }
+
         // Listings leave the site but stay in the database for existing bookings and reports.
         for (Room room : roomRepository.findAllByLandlordId(id)) {
             room.setHidden(true);
             room.setAvailable(Boolean.FALSE);
+            room.getImages().clear();                        // RetentionJob then deletes the files
         }
 
         messageRepository.redactSentBy(id, REDACTED_MESSAGE);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canCompleteBooking } from '../src/utils/bookings.js';
+import { addMonths, canCompleteBooking, earliestMoveOut } from '../src/utils/bookings.js';
 
 const today = new Date(2026, 10, 21, 12);
 
@@ -24,4 +24,11 @@ test('other states and missing dates do not offer completion', () => {
 test('uses the local date at midnight and across year boundaries', () => {
   assert.equal(canCompleteBooking({ status: 'CONFIRMED', checkOut: '2027-01-01' },
     new Date(2027, 0, 1, 0, 0)), true);
+});
+
+test('minimum stay matches the server, including short months', () => {
+  assert.equal(addMonths('2027-01-31', 1), '2027-02-28');
+  assert.equal(addMonths('2026-12-15', 2), '2027-02-15');
+  assert.equal(earliestMoveOut('2027-01-01', 6), '2027-06-30');
+  assert.equal(earliestMoveOut('2027-01-01', 0), null);
 });

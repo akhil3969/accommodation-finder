@@ -122,6 +122,30 @@ class BookingServiceTest {
     }
 
     @Test
+    void refusesDatesTheLandlordDoesNotOffer() {
+        room.setAvailableFrom(LocalDate.now().plusDays(30));
+        room.setMinStayMonths(6);
+        when(roomRepository.findByIdWithLandlordForUpdate(10L)).thenReturn(Optional.of(room));
+
+        LocalDate tooEarly = LocalDate.now().plusDays(29);
+        assertThatThrownBy(() -> bookingService.request(
+                new BookingRequest(10L, tooEarly, tooEarly.plusMonths(8), 1, null), tenant))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("only available from");
+
+        LocalDate checkIn = LocalDate.now().plusDays(30);
+        assertThatThrownBy(() -> bookingService.request(
+                new BookingRequest(10L, checkIn, checkIn.plusMonths(6).minusDays(2), 1, null), tenant))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("minimum stay here is 6 months");
+
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(call -> call.getArgument(0));
+        assertThat(bookingService.request(
+                new BookingRequest(10L, checkIn, checkIn.plusMonths(6).minusDays(1), 1, null), tenant).status())
+                .isEqualTo(BookingStatus.PENDING);
+    }
+
+    @Test
     void refusesMoreGuestsThanTheListingAccepts() {
         LocalDate checkIn = LocalDate.now().plusDays(3);
         when(roomRepository.findByIdWithLandlordForUpdate(10L)).thenReturn(Optional.of(room));

@@ -21,6 +21,8 @@ public final class RoomSpecifications {
             // Listings hidden by a moderator stay in the database for the audit trail but
             // must never come back in a search.
             predicates.add(cb.isFalse(root.get("hidden")));
+            // A banned landlord's listings go with them, and come back if the ban is lifted.
+            predicates.add(cb.isTrue(root.get("landlord").get("enabled")));
 
             if (criteria == null) {
                 return cb.and(predicates.toArray(new Predicate[0]));

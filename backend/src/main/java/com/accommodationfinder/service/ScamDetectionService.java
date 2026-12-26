@@ -1,6 +1,7 @@
 package com.accommodationfinder.service;
 
 import com.accommodationfinder.dto.NewcomerDtos.SafetyReport;
+import com.accommodationfinder.exception.ResourceNotFoundException;
 import com.accommodationfinder.model.Room;
 import com.accommodationfinder.model.User;
 import com.accommodationfinder.model.VerificationStatus;
@@ -146,9 +147,21 @@ public class ScamDetectionService {
         return room;
     }
 
+    /** Re-scores every listing in one transaction and returns them. */
+    @Transactional
+    public List<Room> rescoreAll() {
+        List<Room> rooms = roomRepository.findAll();
+        rooms.forEach(this::rescore);
+        return roomRepository.saveAll(rooms);
+    }
+
     /** The reader-facing version: warnings, reassurances, and the rules that keep you safe. */
     @Transactional(readOnly = true)
-    public SafetyReport reportFor(Room room) {
+    public SafetyReport reportFor(Room listing) {
+        // Reload it here: the caller's copy comes from a transaction that has already closed,
+        // so reading its flags or photos would throw LazyInitializationException.
+        Room room = roomRepository.findByIdWithLandlord(listing.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Room", listing.getId()));
         int score = room.getRiskScore() == null ? 0 : room.getRiskScore();
         List<String> warnings = new ArrayList<>(
                 room.getRiskFlags() == null ? Set.<String>of() : room.getRiskFlags());

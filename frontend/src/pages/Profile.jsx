@@ -12,6 +12,13 @@ import Field, { TextAreaField, TextField } from '../components/Field';
 import { ButtonSpinner } from '../components/Loader';
 import { formatDate, initials } from '../utils/format';
 
+const VERIFICATION_TEXT = {
+  NOT_SUBMITTED: 'Verified landlords get a badge, and their listings look safer to students.',
+  PENDING: 'Request sent. A moderator will contact you to check your identity.',
+  VERIFIED: 'Your identity is verified. Students see the badge on your listings.',
+  REJECTED: 'We could not verify you last time. Check your details below, then ask again.',
+};
+
 export default function Profile() {
   useDocumentTitle('Your profile');
 
@@ -20,6 +27,7 @@ export default function Profile() {
   const confirm = useConfirm();
   const navigate = useNavigate();
   const [upgrading, setUpgrading] = useState(false);
+  const [requesting, setRequesting] = useState(false);
   const [savingPrefs, setSavingPrefs] = useState(false);
   const [exporting, setExporting] = useState(false);
 
@@ -144,6 +152,20 @@ export default function Profile() {
     }
   }
 
+  async function requestVerification() {
+    setRequesting(true);
+    try {
+      updateUser(await userApi.requestVerification());
+      toast.success('Verification requested');
+    } catch (error) {
+      toast.error(toMessage(error));
+    } finally {
+      setRequesting(false);
+    }
+  }
+
+  const verification = user?.verificationStatus || 'NOT_SUBMITTED';
+
   return (
     <PageTransition className="page page--narrow stack">
       <div className="page-header">
@@ -169,6 +191,23 @@ export default function Profile() {
               {upgrading && <ButtonSpinner />}
               Become a landlord
             </button>
+          </div>
+        </div>
+      )}
+
+      {user?.role === 'LANDLORD' && (
+        <div className="card">
+          <div className="card__body row row--between">
+            <div>
+              <strong>Landlord verification</strong>
+              <div className="small muted">{VERIFICATION_TEXT[verification]}</div>
+            </div>
+            {(verification === 'NOT_SUBMITTED' || verification === 'REJECTED') && (
+              <button type="button" className="btn btn--accent" onClick={requestVerification} disabled={requesting}>
+                {requesting && <ButtonSpinner />}
+                Request verification
+              </button>
+            )}
           </div>
         </div>
       )}

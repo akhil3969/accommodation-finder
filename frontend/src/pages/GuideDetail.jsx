@@ -59,6 +59,7 @@ export default function GuideDetail() {
     return (
       <PageTransition className="page page--narrow">
         <EmptyState
+          heading="h1"
           title="We could not find that guide"
           action={<Link to="/guides" className="btn btn--primary">All guides</Link>}
         />

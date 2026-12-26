@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import PageTransition from '../components/PageTransition';
+import { CONTACT_LABEL, CONTACT_URL, OPERATOR_NAME } from '../config/operator';
 
 /**
  * Privacy policy and terms. Registration records which version a person accepted
@@ -9,7 +10,7 @@ import PageTransition from '../components/PageTransition';
  * Written to describe what the code actually does. It is a starting point, not legal
  * advice: have it reviewed before real people rely on it.
  */
-const VERSION = '2026-10';
+const VERSION = '2026-12';
 
 function Privacy() {
   return (
@@ -19,8 +20,8 @@ function Privacy() {
 
       <h2>Who is responsible</h2>
       <p>
-        AccomFinder is operated by its author (see the contact link in the footer). That person is the data controller
-        for the information described below.
+        AccomFinder is operated by {OPERATOR_NAME}, who is the data controller for the information described below.
+        Contact: <a href={CONTACT_URL}>{CONTACT_LABEL}</a>.
       </p>
 
       <h2>What we hold, and why</h2>
@@ -48,6 +49,7 @@ function Privacy() {
       <ul>
         <li>Your account and its content: until you delete your account.</li>
         <li>Read notifications: 90 days, then deleted automatically.</li>
+        <li>Photos you removed from a listing: deleted within 8 days.</li>
         <li>Email verification and password-reset links: deleted 7 days after they expire.</li>
         <li>
           After you delete your account: bookings and conversations you shared with someone else remain for them, with
@@ -59,13 +61,23 @@ function Privacy() {
       <p>
         The landlord or tenant you deal with sees your name and what you send them. Our email provider delivers the
         emails we send you. Listing addresses (not yours) are sent to the French government address service and to
-        OpenStreetMap to place them on the map. We do not sell data and we run no advertising or analytics.
+        OpenStreetMap to place them on the map. Your browser loads map tiles from OpenStreetMap, and some listing photos
+        from other sites, so those sites see your IP address. We do not sell data and we run no advertising.
+      </p>
+
+      <h2>Visit counts and errors</h2>
+      <p>
+        We count how often each page is opened, how fast it loads, and when it crashes. These counts hold no name,
+        account, IP address or identifier, so they cannot be traced back to you. If your browser sends a
+        &ldquo;do not track&rdquo; or &ldquo;global privacy control&rdquo; signal, your page views are not counted.
+        Our server log keeps the address of each page requested and its result, without your name or IP address,
+        except that an IP address is noted when someone goes over a rate limit.
       </p>
 
       <h2>Cookies</h2>
       <p>
-        We set no cookies. Your sign-in is kept in your browser&apos;s local storage because the site cannot work without
-        it, so no consent banner is needed.
+        We set no cookies, so there is no cookie banner. Your sign-in is kept in your browser&apos;s local storage because the site cannot work without
+        it, and a note that you have seen the opening animation is kept until you close the tab.
       </p>
 
       <h2>Your rights</h2>

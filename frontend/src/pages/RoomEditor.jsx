@@ -7,6 +7,7 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import useForm, { compact, rules } from '../hooks/useForm';
 import PageTransition from '../components/PageTransition';
 import Loader, { ButtonSpinner } from '../components/Loader';
+import { preparePhoto } from '../utils/photos';
 import Field, { TextAreaField, TextField } from '../components/Field';
 import EmptyState from '../components/EmptyState';
 import { ROOM_TYPE_LABELS, todayIso } from '../utils/format';
@@ -25,6 +26,7 @@ const EMPTY = {
   country: 'France',
   price: '',
   deposit: '',
+  chargesAmount: '',
   sizeSqm: '',
   bedrooms: 1,
   bathrooms: 1,
@@ -66,6 +68,7 @@ function validate(values) {
       rules.required(values.price, 'A monthly rent') ||
       rules.number(values.price, { min: 1, max: 100000, label: 'The rent' }),
     deposit: rules.number(values.deposit, { min: 0, max: 100000, label: 'The deposit' }),
+    chargesAmount: rules.number(values.chargesAmount, { min: 0, max: 10000, label: 'The charges' }),
     sizeSqm: rules.number(values.sizeSqm, { min: 1, max: 2000, label: 'The size' }),
     bedrooms: rules.number(values.bedrooms, { min: 0, max: 20, label: 'Bedrooms' }),
     bathrooms: rules.number(values.bathrooms, { min: 0, max: 20, label: 'Bathrooms' }),
@@ -89,6 +92,7 @@ function buildPayload(values) {
     country: values.country,
     price: numeric(values.price),
     deposit: numeric(values.deposit),
+    chargesAmount: numeric(values.chargesAmount),
     sizeSqm: numeric(values.sizeSqm),
     bedrooms: numeric(values.bedrooms),
     bathrooms: numeric(values.bathrooms),
@@ -148,10 +152,7 @@ export default function RoomEditor() {
     setUploadError(null);
     try {
       for (const file of files) {
-        if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-          throw new Error('Choose JPEG or PNG photos no larger than 5 MB each.');
-        }
-        const { url } = await roomApi.uploadPhoto(file);
+        const { url } = await roomApi.uploadPhoto(await preparePhoto(file));
         setValues((current) => ({ ...current, images: [current.images, url].filter(Boolean).join('\n') }));
       }
       toast.success('Photos uploaded');
@@ -174,6 +175,7 @@ export default function RoomEditor() {
           ...room,
           price: room.price ?? '',
           deposit: room.deposit ?? '',
+          chargesAmount: room.chargesAmount ?? '',
           sizeSqm: room.sizeSqm ?? '',
           latitude: room.latitude ?? '',
           longitude: room.longitude ?? '',
@@ -308,6 +310,18 @@ export default function RoomEditor() {
               onBlur={form.handleBlur}
             />
             <TextField
+              id="chargesAmount"
+              label="Monthly charges (€)"
+              type="number"
+              min="0"
+              step="5"
+              hint="Bills on top of the rent. Leave empty if there are none."
+              value={form.values.chargesAmount}
+              error={form.errorFor('chargesAmount')}
+              onChange={form.handleChange}
+              onBlur={form.handleBlur}
+            />
+            <TextField
               id="deposit"
               label="Deposit (€)"
               type="number"
@@ -405,7 +419,7 @@ export default function RoomEditor() {
               label="Latitude"
               type="number"
               step="0.000001"
-              hint="Needed to show the pin on the map."
+              hint="Optional. We find it from the address; fill it in only to correct the pin."
               value={form.values.latitude}
               error={form.errorFor('latitude')}
               onChange={form.handleChange}
@@ -428,7 +442,7 @@ export default function RoomEditor() {
             <input id="photos" type="file" accept="image/jpeg,image/png" multiple
               disabled={uploading || form.submitting} onChange={uploadPhotos}
               aria-describedby="photo-help" />
-            <p id="photo-help" className="small muted">Public listing photos only. JPEG or PNG, up to 5 MB each.</p>
+            <p id="photo-help" className="small muted">Public listing photos only. JPEG or PNG, straight from your phone is fine.</p>
             {uploading && <p role="status">Uploading photos…</p>}
             {uploadError && <p role="alert">{uploadError}</p>}
           </div>

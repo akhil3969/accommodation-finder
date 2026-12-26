@@ -11,6 +11,7 @@ import com.accommodationfinder.repository.*;
 import com.accommodationfinder.security.SecurityUtils;
 import com.accommodationfinder.service.AccountService;
 import com.accommodationfinder.service.AnalyticsService;
+import com.accommodationfinder.service.RoomService;
 import com.accommodationfinder.service.ScamDetectionService;
 import com.accommodationfinder.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,6 +41,7 @@ public class AdminController {
     private final ReportRepository reportRepository;
     private final ScamDetectionService scamDetectionService;
     private final AccountService accountService;
+    private final RoomService roomService;
 
     public AdminController(AnalyticsService analyticsService,
                            UserService userService,
@@ -48,7 +50,8 @@ public class AdminController {
                            BookingRepository bookingRepository,
                            ReportRepository reportRepository,
                            ScamDetectionService scamDetectionService,
-                           AccountService accountService) {
+                           AccountService accountService,
+                           RoomService roomService) {
         this.analyticsService = analyticsService;
         this.userService = userService;
         this.userRepository = userRepository;
@@ -57,6 +60,7 @@ public class AdminController {
         this.reportRepository = reportRepository;
         this.scamDetectionService = scamDetectionService;
         this.accountService = accountService;
+        this.roomService = roomService;
     }
 
     // ---------------------------------------------------------------- analytics
@@ -161,8 +165,7 @@ public class AdminController {
     @PostMapping("/rooms/rescore")
     @Operation(summary = "Re-run the scam scorer over every listing")
     public Map<String, Object> rescoreAll() {
-        List<com.accommodationfinder.model.Room> rooms = roomRepository.findAll();
-        rooms.forEach(room -> roomRepository.save(scamDetectionService.rescore(room)));
+        List<com.accommodationfinder.model.Room> rooms = scamDetectionService.rescoreAll();
         long flagged = rooms.stream()
                 .filter(room -> room.getRiskScore() != null && room.getRiskScore() >= 25)
                 .count();
@@ -172,10 +175,7 @@ public class AdminController {
     @DeleteMapping("/rooms/{id}")
     @Operation(summary = "Delete a listing outright")
     public ResponseEntity<Void> deleteRoom(@PathVariable Long id) {
-        if (!roomRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Room", id);
-        }
-        roomRepository.deleteById(id);
+        roomService.delete(id, SecurityUtils.requireCurrentUser());
         return ResponseEntity.noContent().build();
     }
 }

@@ -7,6 +7,7 @@ import com.accommodationfinder.exception.BadRequestException;
 import com.accommodationfinder.exception.ResourceNotFoundException;
 import com.accommodationfinder.model.Role;
 import com.accommodationfinder.model.User;
+import com.accommodationfinder.model.VerificationStatus;
 import com.accommodationfinder.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -82,6 +83,31 @@ public class UserService {
                 .orElseThrow(() -> new ResourceNotFoundException("User", current.getId()));
         if (user.getRole() == Role.TENANT) {
             user.setRole(Role.LANDLORD);
+            userRepository.save(user);
+        }
+        return UserSummary.from(user);
+    }
+
+    /**
+     * Puts a landlord in the moderators' queue. Without this step nobody could ever reach
+     * PENDING, so no real landlord could be verified. Asking again while already waiting or
+     * verified changes nothing; after a rejection it re-opens the request.
+     */
+    @Transactional
+    public UserSummary requestVerification(User current) {
+        User user = userRepository.findById(current.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User", current.getId()));
+        if (user.getRole() != Role.LANDLORD) {
+            throw new BadRequestException("Only landlords can ask to be verified");
+        }
+        AuthService.requireVerifiedEmail(user, "ask to be verified");
+        if (user.getPhone() == null || user.getPhone().isBlank()) {
+            throw new BadRequestException("Add a phone number to your profile first, so a moderator can reach you");
+        }
+        if (user.getVerificationStatus() == VerificationStatus.NOT_SUBMITTED
+                || user.getVerificationStatus() == VerificationStatus.REJECTED) {
+            user.setVerificationStatus(VerificationStatus.PENDING);
+            user.setVerificationNote(null);
             userRepository.save(user);
         }
         return UserSummary.from(user);

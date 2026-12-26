@@ -95,6 +95,5 @@ export function initials(name) {
     .join('');
 }
 
-export function placeholderImage(seed = 'room') {
-  return `https://picsum.photos/seed/${encodeURIComponent(seed)}/900/600`;
-}
+/** Shown when a landlord added no photo: a stand-in photo of some other room would mislead. */
+export const NO_PHOTO = '/no-photo.svg';

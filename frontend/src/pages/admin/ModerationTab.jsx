@@ -64,7 +64,7 @@ export default function ModerationTab() {
 
   async function decideVerification(user, approve) {
     try {
-      await moderationApi.decideVerification(user.id, approve, approve ? 'Documents checked' : 'Could not verify');
+      await moderationApi.decideVerification(user.id, approve, approve ? 'Identity checked' : 'Could not verify');
       toast.success(approve ? `${user.name} verified` : 'Verification rejected');
       load();
     } catch (error) {
@@ -90,8 +90,8 @@ export default function ModerationTab() {
       <section>
         <h2>Landlords waiting to be verified</h2>
         <p className="small muted">
-          A verified badge is the strongest signal a nervous newcomer has. Check the documents,
-          then approve or reject.
+          A verified badge is the strongest signal a nervous newcomer has. Contact the landlord
+          and check who they are, then approve or reject.
         </p>
         {verifications.length === 0 ? (
           <EmptyState title="Nobody waiting" description="Every landlord has been dealt with." />
@@ -102,7 +102,7 @@ export default function ModerationTab() {
                 <div className="card__body row row--between">
                   <div>
                     <strong>{user.name}</strong>
-                    <div className="small muted">{user.email} · {user.nationality || 'unknown origin'}</div>
+                    <div className="small muted">{user.email} · {user.phone || 'no phone number'}</div>
                     {user.bio && <div className="small" style={{ marginTop: '0.3rem' }}>{user.bio}</div>}
                   </div>
                   <div className="row">

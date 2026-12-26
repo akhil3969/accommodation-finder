@@ -9,6 +9,7 @@ import Loader from './components/Loader';
 import VerifyEmailBanner from './components/VerifyEmailBanner';
 import IntroGate from './components/intro/IntroGate';
 import Home from './pages/Home';
+import { countPageView } from './monitoring';
 
 /**
  * Everything except the landing page is code split.
@@ -38,10 +39,11 @@ const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Legal = lazy(() => import('./pages/Legal'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
-/** A route change should start you at the top of the new page, not halfway down the old one. */
-function ScrollToTop({ pathname }) {
+/** Every page starts at the top, not halfway down the old one, and counts as one visit. */
+function OnPageChange({ pathname }) {
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    countPageView(pathname);
   }, [pathname]);
   return null;
 }
@@ -58,9 +60,9 @@ export default function App() {
       <IntroGate />
       <Navbar />
       <VerifyEmailBanner />
-      <ScrollToTop pathname={location.pathname} />
+      <OnPageChange pathname={location.pathname} />
 
-      <div className="app-shell__content" id="main-content">
+      <main className="app-shell__content" id="main-content" tabIndex={-1}>
         <ErrorBoundary resetKey={location.pathname}>
           <Suspense fallback={<Loader label="Loading..." />}>
             {/* mode="wait" lets the outgoing page finish leaving before the next
@@ -172,7 +174,7 @@ export default function App() {
             </AnimatePresence>
           </Suspense>
         </ErrorBoundary>
-      </div>
+      </main>
 
       <Footer />
     </div>

@@ -82,7 +82,7 @@ public class AdminModerationController {
     @GetMapping("/high-risk")
     @Operation(summary = "Listings the scam scorer is most worried about")
     public List<AdminRoomRow> highRisk() {
-        return roomRepository.findTop20ByRiskScoreGreaterThanOrderByRiskScoreDesc(25).stream()
+        return roomRepository.findTop20ByDeletedAtIsNullAndRiskScoreGreaterThanOrderByRiskScoreDesc(25).stream()
                 .map(room -> new AdminRoomRow(
                         room.getId(),
                         room.getTitle(),

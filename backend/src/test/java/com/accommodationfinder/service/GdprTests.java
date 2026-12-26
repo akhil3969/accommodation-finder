@@ -1,5 +1,6 @@
 package com.accommodationfinder.service;
 
+import com.accommodationfinder.dto.BookingDtos.BookingDecisionRequest;
 import com.accommodationfinder.dto.BookingDtos.BookingRequest;
 import com.accommodationfinder.dto.MessageDtos.SendMessageRequest;
 import com.accommodationfinder.model.*;
@@ -126,11 +127,39 @@ class GdprTests {
     }
 
     @Test
+    void aLandlordLeavingCancelsAcceptedStaysAndTellsTheTenant() throws Exception {
+        bookingService.decide(bookingId, new BookingDecisionRequest(BookingStatus.CONFIRMED, null), landlord);
+        mockMvc.perform(delete("/api/users/me").header("Authorization", fixtures.bearer(landlord))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"" + TestFixtures.PASSWORD + "\"}"))
+                .andExpect(status().isNoContent());
+        assertThat(bookingRepository.findById(bookingId).orElseThrow().getStatus()).isEqualTo(BookingStatus.CANCELLED);
+        assertThat(userNotificationService.list(tenant.getId(), org.springframework.data.domain.PageRequest.of(0, 10))
+                .content()).anyMatch(n -> n.title().startsWith("Your stay was cancelled"));
+    }
+
+    @Test
     void anAdminCanEraseAUserWithHistory() throws Exception {
         User admin = fixtures.user(Role.ADMIN, true);
         // This used to be a hard DELETE that failed on the booking and message foreign keys.
         mockMvc.perform(delete("/api/admin/users/" + tenant.getId()).header("Authorization", fixtures.bearer(admin)))
                 .andExpect(status().isNoContent());
         assertThat(userRepository.findById(tenant.getId()).orElseThrow().getDeletedAt()).isNotNull();
+    }
+
+    @Test
+    void aLandlordsPhotosLeaveWithTheAccount() throws Exception {
+        String photo = "/api/images/" + java.util.UUID.randomUUID() + ".jpg";
+        room.getImages().add(photo);
+        roomRepository.save(room);
+        assertThat(roomRepository.findAllImageUrls()).contains(photo);
+
+        mockMvc.perform(delete("/api/users/me").header("Authorization", fixtures.bearer(landlord))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"" + TestFixtures.PASSWORD + "\"}"))
+                .andExpect(status().isNoContent());
+
+        // Unlinked, so the nightly RetentionJob deletes the file itself.
+        assertThat(roomRepository.findAllImageUrls()).doesNotContain(photo);
     }
 }

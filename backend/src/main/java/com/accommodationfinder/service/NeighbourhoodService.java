@@ -114,7 +114,8 @@ public class NeighbourhoodService {
                 topEssentials,
                 walkToTransport,
                 null,
-                buildHighlights(topTransport, topEssentials, walkToTransport),
+                // No answer from the map service is not the same as nothing nearby.
+                available ? buildHighlights(topTransport, topEssentials, walkToTransport) : List.of(),
                 available,
                 available
                         ? "Places within a 15 minute walk, from OpenStreetMap."

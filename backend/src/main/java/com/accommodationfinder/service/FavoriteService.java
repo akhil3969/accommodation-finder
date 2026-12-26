@@ -37,6 +37,7 @@ public class FavoriteService {
         return favoriteRepository.findByUserIdOrderByCreatedAtDesc(user.getId())
                 .stream()
                 .map(Favorite::getRoom)
+                .filter(room -> !room.isHidden() && room.getLandlord().isEnabled())
                 .map(room -> roomMapper.toResponse(room,
                         reviewRepository.averageRatingForRoom(room.getId()),
                         reviewRepository.countByRoomId(room.getId()),

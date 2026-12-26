@@ -25,6 +25,10 @@ public interface FavoriteRepository extends JpaRepository<Favorite, Long> {
     long countByRoomId(Long roomId);
 
     @Modifying
+    @Query("delete from Favorite f where f.room.id = :roomId")
+    int deleteByRoomId(@Param("roomId") Long roomId);
+
+    @Modifying
     @Query("delete from Favorite f where f.user.id = :userId")
     int deleteByUserId(@Param("userId") Long userId);
 }

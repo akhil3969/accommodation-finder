@@ -79,7 +79,7 @@ public class NewcomerController {
     @GetMapping("/neighbourhood/{roomId}")
     @Operation(summary = "Transport, shops and travel time to your campus, from OpenStreetMap")
     public NeighbourhoodInfo neighbourhood(@PathVariable Long roomId) {
-        Room room = roomService.getEntity(roomId);
+        Room room = roomService.getVisibleEntity(roomId);
         return neighbourhoodService.forRoom(room, SecurityUtils.currentUser().orElse(null));
     }
 
@@ -88,7 +88,7 @@ public class NewcomerController {
     @GetMapping("/safety/{roomId}")
     @Operation(summary = "Why this listing does or does not look trustworthy")
     public SafetyReport safety(@PathVariable Long roomId) {
-        return scamDetectionService.reportFor(roomService.getEntity(roomId));
+        return scamDetectionService.reportFor(roomService.getVisibleEntity(roomId));
     }
 
     // ------------------------------------------------------------------ guides

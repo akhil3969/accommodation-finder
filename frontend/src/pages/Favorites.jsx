@@ -74,6 +74,7 @@ export default function Favorites() {
       {!loading && error && (
         <EmptyState
           icon="&#9888;"
+          isError
           title="Could not load your saved listings"
           description={error}
           action={

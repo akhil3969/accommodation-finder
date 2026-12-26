@@ -57,7 +57,7 @@ class AuthEmailFlowTests {
 
         User saved = userRepository.findByEmailIgnoreCase(email).orElseThrow();
         assertThat(saved.getTermsAcceptedAt()).isNotNull();
-        assertThat(saved.getTermsVersion()).isEqualTo("2026-10");
+        assertThat(saved.getTermsVersion()).isEqualTo("2026-12");
         assertThat(saved.isEmailVerified()).isFalse();
 
         String token = tokenFromEmail(email, "Confirm your email address");

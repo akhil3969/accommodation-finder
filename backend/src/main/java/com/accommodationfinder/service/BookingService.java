@@ -66,7 +66,7 @@ public class BookingService {
         if (room.getLandlord().getId().equals(tenant.getId())) {
             throw new BadRequestException("You cannot book your own listing");
         }
-        if (room.isHidden() || !Boolean.TRUE.equals(room.getAvailable())) {
+        if (room.isHidden() || !room.getLandlord().isEnabled() || !Boolean.TRUE.equals(room.getAvailable())) {
             throw new ConflictException("This listing is no longer available");
         }
         int guests = request.guests() == null ? 1 : request.guests();
@@ -76,6 +76,7 @@ public class BookingService {
         if (bookingRepository.existsOverlappingBooking(room.getId(), request.checkIn(), request.checkOut())) {
             throw new ConflictException("Those dates are already requested or booked");
         }
+        checkLandlordTerms(room, request.checkIn(), request.checkOut());
 
         Booking booking = new Booking();
         booking.setRoom(room);
@@ -158,25 +159,94 @@ public class BookingService {
         return response;
     }
 
-    /** Tenant withdraws their own request. */
+    /** Called by {@link StayCompletionJob}, so reviews never depend on the landlord's goodwill. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void completeFinishedStay(Long bookingId) {
+        Booking booking = getEntityForUpdate(bookingId);
+        // Re-check under the lock: it may have been completed or cancelled since the job listed it.
+        if (booking.getStatus() != BookingStatus.CONFIRMED || !booking.getCheckOut().isBefore(LocalDate.now())) {
+            return;
+        }
+        booking.setStatus(BookingStatus.COMPLETED);
+        Booking saved = bookingRepository.save(booking);
+
+        notificationService.bookingEvent(saved.getTenant().getEmail(), bookingMapper.toResponse(saved));
+        userNotificationService.notify(saved.getTenant(), NotificationType.BOOKING_COMPLETED,
+                "Your stay is complete - you can now review " + saved.getRoom().getTitle(), null, "/bookings");
+    }
+
+    /**
+     * Ends whatever is still open on a listing that is being deleted, and tells each tenant.
+     * An accepted stay blocks the deletion unless {@code cancelAccepted} is set.
+     */
+    @Transactional
+    public void closeForRemovedListing(Long roomId, boolean cancelAccepted) {
+        List<Booking> open = bookingRepository.findByRoomIdAndStatusInOrderByCheckInAsc(roomId, BLOCKING_STATUSES)
+                .stream()
+                // A stay that is over keeps its record; StayCompletionJob completes it.
+                .filter(booking -> booking.getStatus() == BookingStatus.PENDING
+                        || !booking.getCheckOut().isBefore(LocalDate.now()))
+                .toList();
+        if (!cancelAccepted && open.stream().anyMatch(booking -> booking.getStatus() == BookingStatus.CONFIRMED)) {
+            throw new ConflictException("You accepted a stay on this listing that is not over yet, "
+                    + "so it cannot be deleted. Mark it as taken instead.");
+        }
+        for (Booking booking : open) {
+            boolean accepted = booking.getStatus() == BookingStatus.CONFIRMED;
+            booking.setStatus(accepted ? BookingStatus.CANCELLED : BookingStatus.REJECTED);
+            booking.setLandlordResponse("This listing was removed.");
+            Booking saved = bookingRepository.save(booking);
+            notificationService.bookingEvent(saved.getTenant().getEmail(), bookingMapper.toResponse(saved));
+            userNotificationService.notify(saved.getTenant(),
+                    accepted ? NotificationType.BOOKING_CANCELLED : NotificationType.BOOKING_REJECTED,
+                    (accepted ? "Your stay was cancelled: " : "Your booking request was declined: ")
+                            + saved.getRoom().getTitle(),
+                    "This listing was removed.", "/bookings");
+        }
+    }
+
+    /**
+     * The tenant withdraws a request or a stay; the landlord calls off a stay they accepted.
+     * The landlord can only do that before move-in: cancelling later would also cancel the
+     * tenant's right to review the place.
+     */
     @Transactional
     public BookingResponse cancel(Long bookingId, User actor) {
         Booking booking = getEntityForUpdate(bookingId);
         boolean isTenant = booking.getTenant().getId().equals(actor.getId());
-        if (!isTenant && !SecurityUtils.isAdmin(actor)) {
-            throw new ForbiddenException("Only the tenant can cancel this booking");
+        boolean isLandlord = booking.getRoom().getLandlord().getId().equals(actor.getId());
+        if (!isTenant && !isLandlord && !SecurityUtils.isAdmin(actor)) {
+            throw new ForbiddenException("You are not part of this booking");
         }
         if (booking.getStatus() == BookingStatus.CANCELLED) {
             return bookingMapper.toResponse(booking);
+        }
+        if (isLandlord && booking.getStatus() == BookingStatus.PENDING) {
+            throw new ForbiddenException("Only the tenant can cancel a request - decline it instead");
+        }
+        if (isLandlord && booking.isActive() && !booking.getCheckIn().isAfter(LocalDate.now())) {
+            throw new ConflictException("This stay has already started, so it can no longer be cancelled");
         }
         if (!booking.isActive()) {
             throw new ConflictException("Only pending or confirmed bookings can be cancelled");
         }
 
+        boolean wasAccepted = booking.getStatus() == BookingStatus.CONFIRMED;
         booking.setStatus(BookingStatus.CANCELLED);
         Booking saved = bookingRepository.save(booking);
 
         BookingResponse response = bookingMapper.toResponse(saved);
+        if (isLandlord) {
+            // The listing stays off the market: the landlord may have cancelled because it is gone.
+            notificationService.bookingEvent(saved.getTenant().getEmail(), response);
+            userNotificationService.notify(saved.getTenant(), NotificationType.BOOKING_CANCELLED,
+                    "The landlord cancelled your stay: " + saved.getRoom().getTitle(),
+                    saved.getCheckIn() + " to " + saved.getCheckOut(), "/bookings");
+            return response;
+        }
+        if (wasAccepted) {
+            reopenListing(saved.getRoom());
+        }
         notificationService.bookingEvent(saved.getRoom().getLandlord().getEmail(), response);
         userNotificationService.notify(saved.getRoom().getLandlord(), NotificationType.BOOKING_CANCELLED,
                 saved.getTenant().getName() + " cancelled their request",
@@ -222,6 +292,21 @@ public class BookingService {
 
     // ---------------------------------------------------------------- helpers
 
+    /** Accepting a stay took the listing off the market; put it back unless another stay still holds it. */
+    void reopenListing(Room room) {
+        roomRepository.findByIdWithLandlordForUpdate(room.getId());
+        boolean stillHeld = bookingRepository
+                .findByRoomIdAndStatusInOrderByCheckInAsc(room.getId(), List.of(BookingStatus.CONFIRMED))
+                .stream().anyMatch(other -> !other.getCheckOut().isBefore(LocalDate.now()));
+        if (stillHeld || room.isHidden() || Boolean.TRUE.equals(room.getAvailable())) {
+            return;
+        }
+        room.setAvailable(Boolean.TRUE);
+        roomRepository.save(room);
+        notificationService.availabilityChanged(new com.accommodationfinder.dto.RoomDtos.AvailabilityEvent(
+                room.getId(), Boolean.TRUE, room.getTitle(), room.getCity()));
+    }
+
     private void notifyTenantOfDecision(Booking booking) {
         String room = booking.getRoom().getTitle();
         NotificationType type;
@@ -254,6 +339,19 @@ public class BookingService {
         }
         if (ChronoUnit.DAYS.between(checkIn, checkOut) > 730) {
             throw new BadRequestException("A stay cannot exceed 24 months");
+        }
+    }
+
+    /** The dates the landlord set on the listing: when it becomes free and the shortest stay. */
+    private void checkLandlordTerms(Room room, LocalDate checkIn, LocalDate checkOut) {
+        if (room.getAvailableFrom() != null && checkIn.isBefore(room.getAvailableFrom())) {
+            throw new BadRequestException("This listing is only available from " + room.getAvailableFrom());
+        }
+        int months = room.getMinStayMonths() == null ? 0 : room.getMinStayMonths();
+        // One day of slack: a six-month lease from 1 January usually ends on 30 June, not 1 July.
+        if (months > 0 && checkOut.isBefore(checkIn.plusMonths(months).minusDays(1))) {
+            throw new BadRequestException("The minimum stay here is " + months + (months == 1 ? " month" : " months")
+                    + ", so move-out must be on or after " + checkIn.plusMonths(months).minusDays(1));
         }
     }
 

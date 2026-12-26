@@ -117,6 +117,10 @@ public class Room {
     @Column(nullable = false)
     private boolean hidden = false;
 
+    /** Set when the landlord or an admin deletes the listing. */
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     /** 0-100, computed by ScamDetectionService. Higher means more suspicious. */
     @Column(name = "risk_score")
     private Integer riskScore = 0;
@@ -245,6 +249,15 @@ public class Room {
 
     public boolean isVerified() { return verified; }
     public void setVerified(boolean verified) { this.verified = verified; }
+
+    public LocalDateTime getDeletedAt() { return deletedAt; }
+    /** Takes the listing off the site for good. Past stays, chats and reports keep pointing at it. */
+    public void markDeleted() {
+        deletedAt = LocalDateTime.now();
+        hidden = true;
+        available = Boolean.FALSE;
+        images.clear();
+    }
 
     public boolean isHidden() { return hidden; }
     public void setHidden(boolean hidden) { this.hidden = hidden; }

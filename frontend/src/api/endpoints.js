@@ -83,6 +83,7 @@ export const userApi = {
   updateMe: (payload) => client.put('/api/users/me', payload).then((r) => r.data),
   changePassword: (payload) => client.post('/api/users/me/password', payload).then((r) => r.data),
   becomeLandlord: () => client.post('/api/users/me/become-landlord').then((r) => r.data),
+  requestVerification: () => client.post('/api/users/me/verification-request').then((r) => r.data),
   // Fetched as a Blob so the browser saves it as a file rather than rendering JSON.
   exportData: () => client.get('/api/users/me/export', { responseType: 'blob' }).then((r) => r.data),
   deleteAccount: (password) => client.delete('/api/users/me', { data: { password } }).then((r) => r.data),

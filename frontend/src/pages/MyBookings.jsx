@@ -13,7 +13,8 @@ import EmptyState from '../components/EmptyState';
 import Pagination from '../components/Pagination';
 import StatusBadge from '../components/StatusBadge';
 import { itemVariants, listVariants } from '../motion/tokens';
-import { formatDate, formatPricePrecise, placeholderImage } from '../utils/format';
+import { formatDate, formatPricePrecise, NO_PHOTO } from '../utils/format';
+import { smallPhotoUrl } from '../utils/photos';
 
 export default function MyBookings() {
   useDocumentTitle('My bookings');
@@ -115,6 +116,7 @@ export default function MyBookings() {
       {error && (
         <EmptyState
           icon="&#9888;"
+          isError
           title="Could not load bookings"
           description={error}
           action={
@@ -150,7 +152,7 @@ export default function MyBookings() {
               <div className="card__body booking-row__inner">
                 <img
                   className="booking-row__thumb"
-                  src={booking.roomImage || placeholderImage(booking.roomId)}
+                  src={smallPhotoUrl(booking.roomImage) || NO_PHOTO}
                   alt=""
                   loading="lazy"
                 />

@@ -1,0 +1,54 @@
+# Known advisories in Spring 6.2 / Spring Boot 3.5 whose fix exists only in Spring Boot 4.
+# Each one is about a feature this app does not use. The dates make the scan fail again
+# later, so that this list gets a second look.
+
+[[IgnoredVulns]]
+id = "GHSA-qrf8-rpgm-gx6r"
+effectiveUntil = 2027-03-31
+reason = "Only affects rules built with EndpointRequest or PathRequest; SecurityConfig uses neither."
+
+[[IgnoredVulns]]
+id = "GHSA-53cv-4frm-9p27"
+effectiveUntil = 2027-03-31
+reason = "Only affects WebFlux on Jetty; this app is Spring MVC on Tomcat and sets no cookies."
+
+[[IgnoredVulns]]
+id = "GHSA-549f-4rpc-3rw9"
+effectiveUntil = 2027-03-31
+reason = "Only affects form errors rendered into HTML on the server; this API answers in JSON."
+
+[[IgnoredVulns]]
+id = "GHSA-j9f9-w8pj-32f8"
+effectiveUntil = 2027-03-31
+reason = "Only affects server-sent events with view fragments; there are none."
+
+[[IgnoredVulns]]
+id = "GHSA-pc63-qcmh-9cmg"
+effectiveUntil = 2027-03-31
+reason = "Only affects XsltView; there are no server-rendered views."
+
+[[IgnoredVulns]]
+id = "GHSA-cqhh-73qg-8434"
+effectiveUntil = 2027-03-31
+reason = "Only affects server-sent events from functional endpoints; there are none."
+
+[[IgnoredVulns]]
+id = "GHSA-96vf-qc2m-7q49"
+effectiveUntil = 2027-03-31
+reason = "Only affects form binding; controllers take JSON bodies and single parameters."
+
+[[IgnoredVulns]]
+id = "GHSA-jvvm-h938-83p5"
+effectiveUntil = 2027-03-31
+reason = "Only affects apps that bind user input to an ELRequestMatcher; it is not used."
+
+[[IgnoredVulns]]
+id = "GHSA-vj7f-9q44-g5xv"
+effectiveUntil = 2027-03-31
+reason = "Passwords use BCrypt and the metrics token is compared in constant time."
+
+# No jjwt release fixes this one yet. Update jjwt when there is one.
+[[IgnoredVulns]]
+id = "GHSA-j78m-9g88-c867"
+effectiveUntil = 2027-03-31
+reason = "Only affects encrypted tokens; the app has no decryption key and refuses them before unpacking."

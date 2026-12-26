@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 @Service
@@ -27,6 +28,7 @@ public class RoomService {
     private final GeocodingService geocodingService;
     private final ScamDetectionService scamDetectionService;
     private final HousingAidService housingAidService;
+    private final BookingService bookingService;
 
     public RoomService(RoomRepository roomRepository,
                        ReviewRepository reviewRepository,
@@ -37,7 +39,8 @@ public class RoomService {
                        NotificationService notificationService,
                        GeocodingService geocodingService,
                        ScamDetectionService scamDetectionService,
-                       HousingAidService housingAidService) {
+                       HousingAidService housingAidService,
+                       BookingService bookingService) {
         this.roomRepository = roomRepository;
         this.reviewRepository = reviewRepository;
         this.favoriteRepository = favoriteRepository;
@@ -48,6 +51,7 @@ public class RoomService {
         this.geocodingService = geocodingService;
         this.scamDetectionService = scamDetectionService;
         this.housingAidService = housingAidService;
+        this.bookingService = bookingService;
     }
 
     // ---------------------------------------------------------------- queries
@@ -69,10 +73,7 @@ public class RoomService {
 
     @Transactional(readOnly = true)
     public RoomResponse findById(Long id) {
-        Room room = getEntity(id);
-        boolean canSeeHidden = SecurityUtils.currentUser().map(user ->
-                SecurityUtils.isAdmin(user) || room.getLandlord().getId().equals(user.getId())).orElse(false);
-        if (room.isHidden() && !canSeeHidden) throw new ResourceNotFoundException("Room", id);
+        Room room = getVisibleEntity(id);
         double average = reviewRepository.averageRatingForRoom(id);
         long count = reviewRepository.countByRoomId(id);
         Boolean favorite = SecurityUtils.currentUser()
@@ -81,9 +82,22 @@ public class RoomService {
         return roomMapper.toResponse(room, average, count, favorite);
     }
 
+    /** A listing the current visitor may see: a hidden one is a 404 to all but its owner and admins. */
+    @Transactional(readOnly = true)
+    public Room getVisibleEntity(Long id) {
+        Room room = getEntity(id);
+        boolean canSeeHidden = SecurityUtils.currentUser().map(user ->
+                SecurityUtils.isAdmin(user) || room.getLandlord().getId().equals(user.getId())).orElse(false);
+        if (room.isHidden() && !canSeeHidden) throw new ResourceNotFoundException("Room", id);
+        return room;
+    }
+
     @Transactional(readOnly = true)
     public Room getEntity(Long id) {
         return roomRepository.findByIdWithLandlord(id)
+                // A banned landlord's listing is gone for everyone but the admins who banned them.
+                .filter(room -> room.getLandlord().isEnabled()
+                        || SecurityUtils.currentUser().map(SecurityUtils::isAdmin).orElse(false))
                 .orElseThrow(() -> new ResourceNotFoundException("Room", id));
     }
 
@@ -118,7 +132,15 @@ public class RoomService {
         SecurityUtils.requireOwnerOrAdmin(actor, room.getLandlord().getId(), "edit this listing");
 
         boolean wasAvailable = Boolean.TRUE.equals(room.getAvailable());
+        boolean pinIsStale = addressChanged(room, request) && !pinMovedByHand(room, request);
         roomMapper.apply(request, room);
+        if (pinIsStale) {
+            // The form sends the old coordinates back. Forget them so enrich() looks the new
+            // address up; if that lookup fails, no pin is better than a pin on the wrong flat.
+            room.setLatitude(null);
+            room.setLongitude(null);
+            room.setInseeCode(null);
+        }
         enrich(room);
         Room saved = roomRepository.save(room);
 
@@ -156,7 +178,13 @@ public class RoomService {
     public void delete(Long id, User actor) {
         Room room = getEntity(id);
         SecurityUtils.requireOwnerOrAdmin(actor, room.getLandlord().getId(), "delete this listing");
-        roomRepository.delete(room);
+        // Same lock a booking request takes, so none can slip in while the listing goes.
+        roomRepository.findByIdWithLandlordForUpdate(id);
+        // An admin must be able to pull a scam even when a stay was already accepted on it.
+        bookingService.closeForRemovedListing(id, SecurityUtils.isAdmin(actor));
+        favoriteRepository.deleteByRoomId(id);
+        room.markDeleted();
+        roomRepository.save(room);
         notificationService.availabilityChanged(new AvailabilityEvent(id, false, room.getTitle(), room.getCity()));
     }
 
@@ -173,6 +201,28 @@ public class RoomService {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    private static boolean addressChanged(Room room, RoomRequest request) {
+        return !sameText(room.getAddress(), request.address())
+                || !sameText(room.getPostalCode(), request.postalCode())
+                || !sameText(room.getCity(), request.city());
+    }
+
+    /** True when the landlord typed new coordinates in the same edit: theirs win over a lookup. */
+    private static boolean pinMovedByHand(Room room, RoomRequest request) {
+        return request.latitude() != null && request.longitude() != null
+                && (!sameNumber(room.getLatitude(), request.latitude())
+                    || !sameNumber(room.getLongitude(), request.longitude()));
+    }
+
+    private static boolean sameText(String a, String b) {
+        return (a == null ? "" : a.trim()).equalsIgnoreCase(b == null ? "" : b.trim());
+    }
+
+    /** compareTo, because equals() says 48.85 and 48.850000 are different. */
+    private static boolean sameNumber(BigDecimal a, BigDecimal b) {
+        return a != null && b != null && a.compareTo(b) == 0;
+    }
 
     /**
      * Fills in everything the landlord should not have to work out themselves.

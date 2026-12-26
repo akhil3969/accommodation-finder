@@ -38,6 +38,10 @@ app:
     log-body: false
 
 logging:
+  # One JSON object per line, request id included, so any log service can search it.
+  structured:
+    format:
+      console: ecs
   level:
     root: WARN
     com.accommodationfinder: INFO

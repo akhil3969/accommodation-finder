@@ -2,6 +2,7 @@ package com.accommodationfinder.dto;
 
 import com.accommodationfinder.model.Role;
 import com.accommodationfinder.model.User;
+import com.accommodationfinder.model.VerificationStatus;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -24,7 +25,9 @@ public final class UserDtos {
             LocalDateTime createdAt,
             /** Only present on your own profile. */
             Boolean emailVerified,
-            Boolean emailNotifications
+            Boolean emailNotifications,
+            /** Identity check for landlords. Only present on your own profile and for admins. */
+            VerificationStatus verificationStatus
     ) {
         public static UserSummary from(User user) {
             if (user == null) {
@@ -40,7 +43,8 @@ public final class UserDtos {
                     user.getBio(),
                     user.getCreatedAt(),
                     user.isEmailVerified(),
-                    user.isEmailNotifications());
+                    user.isEmailNotifications(),
+                    user.getVerificationStatus());
         }
 
         /** Minimal projection used inside room cards and chat threads. */
@@ -56,6 +60,7 @@ public final class UserDtos {
                     user.getRole(),
                     user.getAvatarUrl(),
                     user.getBio(),
+                    null,
                     null,
                     null,
                     null);

@@ -59,4 +59,13 @@ class SecurityHardeningTests {
                 .andExpect(jsonPath("$.message", not(containsString("com.fasterxml"))))
                 .andExpect(jsonPath("$.message", not(containsString("LoginRequest"))));
     }
+
+    /** Regression: these client mistakes used to come back as 500 "Something went wrong on our side". */
+    @Test
+    void clientMistakesAreNotReportedAsServerErrors() throws Exception {
+        mockMvc.perform(get("/api/public/nothing-here")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/auth/login")).andExpect(status().isMethodNotAllowed());
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.TEXT_PLAIN).content("x"))
+                .andExpect(status().isUnsupportedMediaType());
+    }
 }

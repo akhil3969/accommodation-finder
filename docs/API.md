@@ -258,6 +258,7 @@ tenant per listing.
 | PUT | `/api/users/me` | ✔ | Update name / phone / bio / avatar |
 | POST | `/api/users/me/password` | ✔ | Change password |
 | POST | `/api/users/me/become-landlord` | ✔ | Upgrade a tenant account |
+| POST | `/api/users/me/verification-request` | ✔ | Landlord asks a moderator to verify them |
 | GET | `/api/users/me/export` | ✔ | Everything held about you, as a JSON download (GDPR access/portability) |
 | DELETE | `/api/users/me` | ✔ | `{ "password": "..." }` - erase your account (GDPR erasure) |
 
@@ -292,6 +293,21 @@ from one person collapses into one entry). Anything still unread after
 | GET | `/api/admin/stats` | ADMIN | Platform counters |
 
 ---
+
+## Reports from the browser — `/api/public`
+
+Sent by the website itself. No account, cookie, address or identifier is stored.
+
+| Method | Path | Body |
+|---|---|---|
+| POST | `/api/public/errors` | A crash: `message`, `stack`, `page` |
+| POST | `/api/public/vitals` | How fast a page loaded |
+| POST | `/api/public/page-views` | `{ "path": "/rooms/12" }` - adds one to that kind of page; unknown pages are ignored |
+
+## Photos — `/api/images`
+
+`GET /api/images/{name}` answers the photo, at most 1600 pixels on its longest side.
+Add `?small=true` for the 800 pixel version used in lists.
 
 ## WebSocket
 

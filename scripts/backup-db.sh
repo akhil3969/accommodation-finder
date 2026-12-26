@@ -6,6 +6,7 @@
 #      scripts/backup-db.sh [backup-dir]          # default ./backups
 #
 #  Optional:
+#    PHOTOS_DIR=/app/uploads   also save the listing photos, next to the dump
 #    RETENTION_DAYS=30         delete local backups older than this
 #    BACKUP_S3_URI=s3://...    also copy the file there (needs the aws CLI);
 #                              a backup on the same disk as the database is not a backup
@@ -56,10 +57,21 @@ if [[ "$trailer" != *"-- Dump completed"* ]]; then
 fi
 mv "$partial" "$file"
 
-if [[ -n "${BACKUP_S3_URI:-}" ]]; then
-  aws s3 cp "$file" "${BACKUP_S3_URI%/}/" --only-show-errors
+# The database only holds links to the photos. Taken after the dump, so every photo the
+# dump mentions is in here.
+photos=""
+if [[ -n "${PHOTOS_DIR:-}" ]]; then
+  photos="${file%.sql.gz}.photos.tar.gz"
+  tar -C "$PHOTOS_DIR" -czf "$partial" .
+  mv "$partial" "$photos"
 fi
 
-find "$BACKUP_DIR" -name "${DB_NAME}-*.sql.gz" -type f -mtime +"$RETENTION_DAYS" -delete
+if [[ -n "${BACKUP_S3_URI:-}" ]]; then
+  for upload in "$file" ${photos:+"$photos"}; do
+    aws s3 cp "$upload" "${BACKUP_S3_URI%/}/" --only-show-errors
+  done
+fi
+
+find "$BACKUP_DIR" -name "${DB_NAME}-*.gz" -type f -mtime +"$RETENTION_DAYS" -delete
 
 echo "$file"

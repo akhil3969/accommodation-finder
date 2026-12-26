@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { CONTACT_URL } from '../config/operator';
 
 const YEAR = new Date().getFullYear();
 
@@ -20,6 +21,7 @@ export default function Footer() {
           <a href="/swagger-ui.html" target="_blank" rel="noreferrer">
             API docs
           </a>
+          <a href={CONTACT_URL}>Contact</a>
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>
         </span>

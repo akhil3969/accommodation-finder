@@ -58,7 +58,9 @@ test('landlord publishes; tenant searches, books and chats; landlord accepts; te
     await tenant.reload();
     await expect(tenant.getByRole('article').filter({ hasText: title })).toContainText('Confirmed');
     const accepted = landlord.getByRole('row').filter({ hasText: title }).filter({ hasText: 'Confirmed' });
-    await expect(accepted.getByRole('button', { name: 'Mark completed' })).toBeDisabled();
+    // Before move-in the landlord can call the stay off, but not mark it completed.
+    await expect(accepted.getByRole('button', { name: 'Cancel stay', exact: true })).toBeVisible();
+    await expect(accepted.getByRole('button', { name: 'Mark completed' })).toHaveCount(0);
 
     await tenant.goto(roomPath);
     await tenant.getByRole('button', { name: 'Message the landlord', exact: true }).click();

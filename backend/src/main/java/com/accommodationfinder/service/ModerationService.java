@@ -135,7 +135,7 @@ public class ModerationService {
 
     @Transactional
     public void setListingHidden(Long roomId, boolean hidden, String reason, User moderator) {
-        Room room = roomRepository.findById(roomId)
+        Room room = roomRepository.findByIdWithLandlord(roomId)
                 .orElseThrow(() -> new ResourceNotFoundException("Room", roomId));
         room.setHidden(hidden);
         if (hidden) {
