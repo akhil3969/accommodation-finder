@@ -30,6 +30,7 @@ import {
   todayIso,
 } from '../utils/format';
 import { photoUrl } from '../utils/photos';
+import { addMonths, earliestMoveOut } from '../utils/bookings';
 
 const MapView = lazy(() => import('../components/MapView'));
 
@@ -100,6 +101,7 @@ export default function RoomDetail() {
     validate: (values) => {
       const today = todayIso();
       const nights = nightsBetween(values.checkIn, values.checkOut);
+      const earliest = earliestMoveOut(values.checkIn, room?.minStayMonths);
       const clash = ranges.find(
         (range) =>
           values.checkIn &&
@@ -110,10 +112,16 @@ export default function RoomDetail() {
       return compact({
         checkIn:
           rules.required(values.checkIn, 'A move-in date') ||
-          (values.checkIn < today ? 'Move-in cannot be in the past' : undefined),
+          (values.checkIn < today ? 'Move-in cannot be in the past' : undefined) ||
+          (room?.availableFrom && values.checkIn < room.availableFrom
+            ? `This place is free from ${formatDate(room.availableFrom)}`
+            : undefined),
         checkOut:
           rules.required(values.checkOut, 'A move-out date') ||
           (nights <= 0 ? 'Move-out must be after move-in' : undefined) ||
+          (earliest && values.checkOut < earliest
+            ? `The minimum stay is ${room.minStayMonths} month${room.minStayMonths === 1 ? '' : 's'}, so move out on or after ${formatDate(earliest)}`
+            : undefined) ||
           (clash
             ? `Those dates clash with a stay already held (${formatDate(clash.checkIn)} to ${formatDate(clash.checkOut)})`
             : undefined),
@@ -137,6 +145,19 @@ export default function RoomDetail() {
       navigate('/bookings');
     },
   });
+
+  // Start from dates this landlord accepts, not from ones the form would refuse.
+  const { setValues: setBookingValues } = bookingForm;
+  useEffect(() => {
+    if (!room?.id) return;
+    const soon = todayIso(14);
+    const checkIn = room.availableFrom > soon ? room.availableFrom : soon;
+    setBookingValues((current) => ({
+      ...current,
+      checkIn,
+      checkOut: addMonths(checkIn, room.minStayMonths || 6),
+    }));
+  }, [room?.id, room?.availableFrom, room?.minStayMonths, setBookingValues]);
 
   const nights = nightsBetween(bookingForm.values.checkIn, bookingForm.values.checkOut);
   const estimate = useMemo(() => {
@@ -544,7 +565,7 @@ export default function RoomDetail() {
                         <input
                           {...a11y}
                           type="date"
-                          min={todayIso()}
+                          min={room.availableFrom > todayIso() ? room.availableFrom : todayIso()}
                           value={bookingForm.values.checkIn}
                           onChange={bookingForm.handleChange}
                           onBlur={bookingForm.handleBlur}

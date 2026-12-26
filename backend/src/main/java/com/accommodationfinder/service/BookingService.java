@@ -76,6 +76,7 @@ public class BookingService {
         if (bookingRepository.existsOverlappingBooking(room.getId(), request.checkIn(), request.checkOut())) {
             throw new ConflictException("Those dates are already requested or booked");
         }
+        checkLandlordTerms(room, request.checkIn(), request.checkOut());
 
         Booking booking = new Booking();
         booking.setRoom(room);
@@ -338,6 +339,19 @@ public class BookingService {
         }
         if (ChronoUnit.DAYS.between(checkIn, checkOut) > 730) {
             throw new BadRequestException("A stay cannot exceed 24 months");
+        }
+    }
+
+    /** The dates the landlord set on the listing: when it becomes free and the shortest stay. */
+    private void checkLandlordTerms(Room room, LocalDate checkIn, LocalDate checkOut) {
+        if (room.getAvailableFrom() != null && checkIn.isBefore(room.getAvailableFrom())) {
+            throw new BadRequestException("This listing is only available from " + room.getAvailableFrom());
+        }
+        int months = room.getMinStayMonths() == null ? 0 : room.getMinStayMonths();
+        // One day of slack: a six-month lease from 1 January usually ends on 30 June, not 1 July.
+        if (months > 0 && checkOut.isBefore(checkIn.plusMonths(months).minusDays(1))) {
+            throw new BadRequestException("The minimum stay here is " + months + (months == 1 ? " month" : " months")
+                    + ", so move-out must be on or after " + checkIn.plusMonths(months).minusDays(1));
         }
     }
 
