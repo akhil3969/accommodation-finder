@@ -146,4 +146,20 @@ class GdprTests {
                 .andExpect(status().isNoContent());
         assertThat(userRepository.findById(tenant.getId()).orElseThrow().getDeletedAt()).isNotNull();
     }
+
+    @Test
+    void aLandlordsPhotosLeaveWithTheAccount() throws Exception {
+        String photo = "/api/images/" + java.util.UUID.randomUUID() + ".jpg";
+        room.getImages().add(photo);
+        roomRepository.save(room);
+        assertThat(roomRepository.findAllImageUrls()).contains(photo);
+
+        mockMvc.perform(delete("/api/users/me").header("Authorization", fixtures.bearer(landlord))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"" + TestFixtures.PASSWORD + "\"}"))
+                .andExpect(status().isNoContent());
+
+        // Unlinked, so the nightly RetentionJob deletes the file itself.
+        assertThat(roomRepository.findAllImageUrls()).doesNotContain(photo);
+    }
 }

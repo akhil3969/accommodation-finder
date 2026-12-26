@@ -18,12 +18,18 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.Collection;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class ImageStorageService {
+    private static final String GENERATED_NAME =
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.jpg";
+
     private final Path root;
     private final RateLimiter limiter;
 
@@ -89,8 +95,32 @@ public class ImageStorageService {
         return "/api/images/" + name;
     }
 
+    /**
+     * Deletes stored photos that no listing or profile links to any more. The grace period
+     * protects a photo somebody uploaded but has not saved with their listing yet.
+     */
+    public int deleteUnused(Collection<String> linkedUrls, Duration grace) throws IOException {
+        if (!Files.isDirectory(root)) return 0;
+        Set<String> linked = linkedUrls.stream()
+                .map(url -> url.substring(url.lastIndexOf('/') + 1))
+                .collect(Collectors.toSet());
+        Instant cutoff = Instant.now().minus(grace);
+        int deleted = 0;
+        try (var files = Files.newDirectoryStream(root, "*.jpg")) {
+            for (Path file : files) {
+                String name = file.getFileName().toString();
+                if (name.matches(GENERATED_NAME) && !linked.contains(name)
+                        && Files.getLastModifiedTime(file).toInstant().isBefore(cutoff)) {
+                    Files.deleteIfExists(file);
+                    deleted++;
+                }
+            }
+        }
+        return deleted;
+    }
+
     public Path find(String name) {
-        if (!name.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.jpg")) {
+        if (!name.matches(GENERATED_NAME)) {
             throw new ResourceNotFoundException("Photo", name);
         }
         Path file = root.resolve(name);

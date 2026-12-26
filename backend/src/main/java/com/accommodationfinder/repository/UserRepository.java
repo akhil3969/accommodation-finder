@@ -15,6 +15,9 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
 
+    @Query("select u.avatarUrl from User u where u.avatarUrl is not null")
+    List<String> findAllAvatarUrls();
+
     Optional<User> findByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCase(String email);

@@ -90,4 +90,8 @@ public interface RoomRepository extends JpaRepository<Room, Long>, JpaSpecificat
     // ---------------------------------------------------------------- GDPR
 
     List<Room> findAllByLandlordId(Long landlordId);
+
+    /** Every photo link on every listing, hidden ones included. */
+    @Query("select image from Room r join r.images image")
+    List<String> findAllImageUrls();
 }

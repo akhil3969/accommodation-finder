@@ -69,6 +69,7 @@ app:
   retention:
     read-notifications: 90d
     expired-tokens: 7d
+    unused-photos: 7d       # uploaded, but on no listing or profile
   # Per-IP limits on auth endpoints (RateLimitFilter) and per-user limits on chat.
   rate-limit:
     enabled: true

@@ -200,6 +200,7 @@ public class AccountService {
         for (Room room : roomRepository.findAllByLandlordId(id)) {
             room.setHidden(true);
             room.setAvailable(Boolean.FALSE);
+            room.getImages().clear();                        // RetentionJob then deletes the files
         }
 
         messageRepository.redactSentBy(id, REDACTED_MESSAGE);
