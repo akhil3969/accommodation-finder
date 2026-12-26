@@ -403,7 +403,7 @@ export default function RoomEditor() {
               label="Latitude"
               type="number"
               step="0.000001"
-              hint="Needed to show the pin on the map."
+              hint="Optional. We find it from the address; fill it in only to correct the pin."
               value={form.values.latitude}
               error={form.errorFor('latitude')}
               onChange={form.handleChange}

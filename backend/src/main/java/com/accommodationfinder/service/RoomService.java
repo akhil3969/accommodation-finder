@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 @Service
@@ -118,7 +119,15 @@ public class RoomService {
         SecurityUtils.requireOwnerOrAdmin(actor, room.getLandlord().getId(), "edit this listing");
 
         boolean wasAvailable = Boolean.TRUE.equals(room.getAvailable());
+        boolean pinIsStale = addressChanged(room, request) && !pinMovedByHand(room, request);
         roomMapper.apply(request, room);
+        if (pinIsStale) {
+            // The form sends the old coordinates back. Forget them so enrich() looks the new
+            // address up; if that lookup fails, no pin is better than a pin on the wrong flat.
+            room.setLatitude(null);
+            room.setLongitude(null);
+            room.setInseeCode(null);
+        }
         enrich(room);
         Room saved = roomRepository.save(room);
 
@@ -173,6 +182,28 @@ public class RoomService {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    private static boolean addressChanged(Room room, RoomRequest request) {
+        return !sameText(room.getAddress(), request.address())
+                || !sameText(room.getPostalCode(), request.postalCode())
+                || !sameText(room.getCity(), request.city());
+    }
+
+    /** True when the landlord typed new coordinates in the same edit: theirs win over a lookup. */
+    private static boolean pinMovedByHand(Room room, RoomRequest request) {
+        return request.latitude() != null && request.longitude() != null
+                && (!sameNumber(room.getLatitude(), request.latitude())
+                    || !sameNumber(room.getLongitude(), request.longitude()));
+    }
+
+    private static boolean sameText(String a, String b) {
+        return (a == null ? "" : a.trim()).equalsIgnoreCase(b == null ? "" : b.trim());
+    }
+
+    /** compareTo, because equals() says 48.85 and 48.850000 are different. */
+    private static boolean sameNumber(BigDecimal a, BigDecimal b) {
+        return a != null && b != null && a.compareTo(b) == 0;
+    }
 
     /**
      * Fills in everything the landlord should not have to work out themselves.
