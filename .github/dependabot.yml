@@ -1,19 +1,32 @@
-# Opens update pull requests every week; CI decides whether they are safe to merge.
+# Opens at most one update pull request a month for each part; CI decides whether it is safe to merge.
+# Big version jumps (React 19, Spring Boot 4) are left out: they need code changes, so do them by hand.
 version: 2
 updates:
   - package-ecosystem: maven
     directory: /backend
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     groups:
-      minor: { update-types: [minor, patch] }
+      backend: { patterns: ["*"] }
+    ignore:
+      - { dependency-name: "*", update-types: ["version-update:semver-major"] }
   - package-ecosystem: npm
     directory: /frontend
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     groups:
-      minor: { update-types: [minor, patch] }
+      frontend: { patterns: ["*"] }
+    ignore:
+      - { dependency-name: "*", update-types: ["version-update:semver-major"] }
+      # 0.5 needs ESLint 9 or newer.
+      - { dependency-name: eslint-plugin-react-refresh, versions: [">=0.5.0"] }
   - package-ecosystem: docker
     directories: [/backend, /frontend]
     schedule: { interval: monthly }
+    groups:
+      images: { patterns: ["*"] }
+    ignore:
+      - { dependency-name: "*", update-types: ["version-update:semver-major"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }
