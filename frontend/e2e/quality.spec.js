@@ -25,6 +25,9 @@ async function open(page, path) {
 
 /** No accessibility errors, and nothing wider than the screen. */
 async function checkPages(page, paths) {
+  // The booking journey runs at the same time with the same accounts. Its live updates
+  // would open pop-ups that are still fading in while the page is measured.
+  await page.route('**/ws/**', (route) => route.abort());
   for (const path of paths) {
     await open(page, path);
     const { violations } = await new AxeBuilder({ page })
