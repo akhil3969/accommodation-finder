@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: scripts/smoke-test.sh "$SITE_URL" || { sleep 30; scripts/smoke-test.sh "$SITE_URL"; }
         env:
           SITE_URL: ${{ vars.SITE_URL }}
